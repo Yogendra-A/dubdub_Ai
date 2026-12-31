@@ -1,0 +1,63 @@
+# dubdub AI Crossword Engine
+
+This repository is the implementation workspace for the dubdub AI Engineer Intern - Content Engine assignment.
+
+The official assignment PDF, `sample_puzzle.json`, and `check_puzzle.py` are preserved unchanged and are the source of truth for the submission format.
+
+## Current status
+
+Phases 0, 1, and provider-independent Phase 2B are implemented:
+
+- Python project configuration and `src` package layout.
+- Pydantic models for private puzzles, public player views, attempts, and evaluation data.
+- Independent crossword structure validation.
+- Masked public puzzle construction.
+- Unit and property-based tests for structural rules and data isolation.
+- Provider-independent article and daily-corpus models.
+- Deterministic topic classification, URL/date validation, and deduplication.
+- Local JSON corpus loading and retention-aware caching.
+- Corpus completeness diagnostics and persona-specific article filtering.
+
+Provider-specific news clients, LLM integration, crossword generation, player behavior, learning, and training orchestration are intentionally not implemented yet.
+
+## News-provider decision
+
+Guardian API and Guardian RSS integration are blocked pending explicit permission for AI-related use, automated extraction, content generation, and data mining under the Guardian Open Platform terms. No Guardian credentials were created or used.
+
+The current ingestion layer is provider-independent so a legally approved source can be added later without changing the corpus contract. The feasibility investigation found that free GNews, NewsAPI, and NewsData.io tiers do not provide the historical full article bodies required by the assignment. Wikinews is openly licensed with attribution requirements, but its date coverage and project status need verification for the actual training dates. Government press releases can provide useful current-affairs material, but do not cover sports and entertainment consistently and require source-specific rights checks.
+
+The next provider decision requires an approved source with:
+
+- Historical date-bounded retrieval.
+- Verified publication timestamps.
+- Full article bodies for permitted persona access.
+- Sports, entertainment, and current-affairs coverage.
+- Explicitly acceptable AI/data-processing terms.
+
+## Setup
+
+Python 3.12 or newer is required by the project configuration. If Python 3.12 is unavailable, use the latest compatible Python 3.x and record that deviation for reproducibility.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+## Test and lint
+
+```powershell
+python -m pytest
+ruff check .
+ruff format --check .
+python check_puzzle.py sample_puzzle.json
+```
+
+## Provider smoke-test requirements
+
+Before selecting a news or LLM provider, run a small recorded capability test. The news provider must supply date-filtered results, verified publication dates, headlines, URLs, and usable article bodies for both historical and recent dates. The LLM provider must support structured output, predictable model selection, bounded retries, reasonable rate limits, and a cost suitable for five training rounds plus final evaluation. Cache all accepted news and model responses used in an experiment.
+
+## Official checker
+
+Do not modify `check_puzzle.py`. Every final puzzle must pass it individually.
