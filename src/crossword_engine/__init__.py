@@ -1,7 +1,20 @@
 """Core data contracts and validation for the crossword engine."""
 
+from .crossword import (
+    CandidatePlacement,
+    CandidatePoolError,
+    CrosswordSearchError,
+    SolverConfig,
+    SolverResult,
+    SolverStats,
+    build_crossword,
+    empty_grid,
+    generate_legal_placements,
+    is_legal_placement,
+)
 from .models import (
     Attempt,
+    CandidateAnswer,
     EvaluationRecord,
     PlayTrace,
     PrivatePuzzle,
@@ -37,6 +50,12 @@ from .validation import StructuralValidationError, validate_puzzle_structure
 
 __all__ = [
     "Attempt",
+    "build_crossword",
+    "CandidateAnswer",
+    "CandidatePlacement",
+    "CandidatePoolError",
+    "CrosswordSearchError",
+    "empty_grid",
     "EvaluationRecord",
     "PlayTrace",
     "PrivatePuzzle",
@@ -44,6 +63,9 @@ __all__ = [
     "PublicPuzzle",
     "PuzzleWord",
     "SourceMetadata",
+    "SolverConfig",
+    "SolverResult",
+    "SolverStats",
     "StructuralValidationError",
     "SubmissionPuzzle",
     "WordObservation",
@@ -60,6 +82,8 @@ __all__ = [
     "DailyNewsCorpus",
     "deduplicate_articles",
     "filter_articles_for_persona",
+    "generate_legal_placements",
+    "is_legal_placement",
     "load_corpus_json",
     "NewsArticle",
     "PlayerArticle",

@@ -6,7 +6,7 @@ The official assignment PDF, `sample_puzzle.json`, and `check_puzzle.py` are pre
 
 ## Current status
 
-Phases 0, 1, and provider-independent Phase 2B are implemented:
+Phases 0, 1, provider-independent Phase 2B, and provider-independent Phase 4 are implemented:
 
 - Python project configuration and `src` package layout.
 - Pydantic models for private puzzles, public player views, attempts, and evaluation data.
@@ -17,8 +17,24 @@ Phases 0, 1, and provider-independent Phase 2B are implemented:
 - Deterministic topic classification, URL/date validation, and deduplication.
 - Local JSON corpus loading and retention-aware caching.
 - Corpus completeness diagnostics and persona-specific article filtering.
+- Bounded depth-first backtracking crossword construction with adjacency and overlap pruning.
+- Deterministic candidate ranking and candidate identity preservation.
+- Search-budget and impossible-pool diagnostics.
 
-Provider-specific news clients, LLM integration, crossword generation, player behavior, learning, and training orchestration are intentionally not implemented yet.
+Provider-specific news clients, LLM integration, player behavior, learning, and training orchestration are intentionally not implemented yet.
+
+## Crossword solver demonstration
+
+The solver accepts a pool of `CandidateAnswer` objects and searches for exactly eight connected entries in a 9x9 grid. It uses depth-first backtracking, matching crossing letters and rejecting collinear overlap, conflicting letters, and unintended adjacent runs. Search order is deterministic; the optional `candidate_score` callback is reserved for future creator-policy ranking.
+
+Run the synthetic benchmark with:
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/benchmark_solver.py
+```
+
+The benchmark uses synthetic candidates only. Its results are algorithm diagnostics, not news or assignment evaluation results.
 
 ## News-provider decision
 

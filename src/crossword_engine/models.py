@@ -48,6 +48,23 @@ class PuzzleWord(StrictModel):
         return value
 
 
+class CandidateAnswer(StrictModel):
+    """Creator-side answer candidate retained before grid placement."""
+
+    candidate_id: str = Field(min_length=1)
+    answer: Answer
+    clue: str
+    topic: Topic
+    source: SourceMetadata
+
+    @field_validator("clue")
+    @classmethod
+    def non_empty_clue(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("clue must not be empty")
+        return value
+
+
 class Attempt(StrictModel):
     word: str = Field(min_length=1)
     guess: str
