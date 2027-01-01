@@ -118,6 +118,15 @@ For a zero-token diagnostic, `scripts/run_real_development.py --player-provider 
 
 The frozen pre-training configuration is recorded in `config/experiment_config.v1.json`. The retrieval player is stateless and fixed by that configuration; the training runner creates a fresh player with the same settings for every persona and round.
 
+Run the official five-round training experiment with:
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/run_official_training.py --config config/experiment_config.v1.json --output runs/official-training
+```
+
+Use `--resume` only after a recoverable provider interruption. This command does not run held-out evaluation.
+
 ## Crossword solver demonstration
 
 The solver accepts a pool of `CandidateAnswer` objects and searches for exactly eight connected entries in a 9x9 grid. It uses depth-first backtracking, matching crossing letters and rejecting collinear overlap, conflicting letters, and unintended adjacent runs. Search order is deterministic; the optional `candidate_score` callback is reserved for future creator-policy ranking.

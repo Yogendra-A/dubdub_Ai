@@ -331,8 +331,9 @@ class DeterministicRetrievalPlayer:
     ) -> PlayerResult:
         current_public = prior_result.final_public_puzzle if prior_result else public_puzzle
         traces = list(prior_result.trace.attempts) if prior_result else []
+        telemetry = list(prior_result.telemetry) if prior_result else []
         attempted = {item.word for item in traces}
-        solved = set()
+        solved = {item.entry_id for item in telemetry if item.correct}
         misses = traces[-1].guess == "" if traces else False
         misses = 0
         if traces:
@@ -342,6 +343,7 @@ class DeterministicRetrievalPlayer:
             entry = _select_entry(current_public, attempted)
             if entry is None:
                 break
+            pattern = _entry_pattern(current_public, entry)
             guess = _retrieval_guess(entry, current_public, articles)
             outcome = evaluator.evaluate(current_public, entry.id, guess)
             attempted.add(entry.id)
@@ -352,6 +354,27 @@ class DeterministicRetrievalPlayer:
             else:
                 misses += 1
             current_public = outcome.public_puzzle
+            telemetry.append(
+                GuessTelemetry(
+                    persona=persona,
+                    entry_id=entry.id,
+                    guess=guess,
+                    correct=outcome.correct,
+                    attempt_order=len(traces),
+                    pattern_before=pattern,
+                    consecutive_misses=misses,
+                    provider="none",
+                    model="deterministic_retrieval_v2",
+                    input_tokens=0,
+                    output_tokens=0,
+                    reasoning_tokens=0,
+                    total_tokens=0,
+                    latency_ms=0,
+                    api_requests=0,
+                    retries=0,
+                    retrieval_article_ids=tuple(article.article_id for article in articles),
+                )
+            )
         gave_up = misses >= self.GIVE_UP_LIMITS[persona]
         return PlayerResult(
             trace=PlayTrace(
@@ -360,7 +383,7 @@ class DeterministicRetrievalPlayer:
                 gave_up=gave_up,
                 words_solved=len(solved),
             ),
-            telemetry=(),
+            telemetry=tuple(telemetry),
             token_report=PlayerTokenReport(
                 input_tokens=0,
                 output_tokens=0,
