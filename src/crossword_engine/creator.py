@@ -116,6 +116,7 @@ class CreatorDiagnostics(BaseModel):
     solver_nodes: int = Field(ge=0)
     solver_backtracks: int = Field(ge=0)
     tokens: TokenReport
+    operation_tokens: dict[str, TokenReport]
 
 
 @dataclass(frozen=True)
@@ -223,6 +224,7 @@ class Creator:
             solver_nodes=self._usage.solver_nodes,
             solver_backtracks=self._usage.solver_backtracks,
             tokens=self._usage.report(),
+            operation_tokens=self._usage.operation_report(),
         )
         provenance = {item.candidate_id: item.candidate.source for item in selected}
         return CreatorResult(
@@ -306,7 +308,7 @@ class Creator:
             self._usage.extraction_batches += 1
         else:
             self._usage.clue_batches += 1
-        self._usage.add(result)
+        self._usage.add(result, operation)
         return result
 
 
@@ -469,13 +471,25 @@ class _UsageAccumulator:
         self.clue_retries = 0
         self.solver_nodes = 0
         self.solver_backtracks = 0
+        self.operation_tokens: dict[str, TokenReport] = {}
 
-    def add(self, result: LLMResult) -> None:
+    def add(self, result: LLMResult, operation: str) -> None:
         self.api_requests += result.request_count
         self.retries += result.retry_count
         self.input_tokens = _sum_optional(self.input_tokens, result.usage.prompt_tokens)
         self.output_tokens = _sum_optional(self.output_tokens, result.usage.completion_tokens)
         self.total_tokens = _sum_optional(self.total_tokens, result.usage.total_tokens)
+        previous = self.operation_tokens.get(
+            operation, TokenReport(api_requests=0, retries=0, cache_hits=0)
+        )
+        self.operation_tokens[operation] = TokenReport(
+            input_tokens=_sum_optional(previous.input_tokens, result.usage.prompt_tokens),
+            output_tokens=_sum_optional(previous.output_tokens, result.usage.completion_tokens),
+            total_tokens=_sum_optional(previous.total_tokens, result.usage.total_tokens),
+            api_requests=previous.api_requests + result.request_count,
+            retries=previous.retries + result.retry_count,
+            cache_hits=previous.cache_hits,
+        )
 
     def report(self) -> TokenReport:
         return TokenReport(
@@ -487,6 +501,9 @@ class _UsageAccumulator:
             retries=self.retries,
             cache_hits=self.cache_hits,
         )
+
+    def operation_report(self) -> dict[str, TokenReport]:
+        return dict(self.operation_tokens)
 
 
 def _sum_optional(left: int | None, right: int | None) -> int | None:

@@ -114,6 +114,8 @@ def test_creator_builds_grounded_private_and_masked_public_outputs() -> None:
     assert "answer" not in str(public_dump)
     assert "source" not in str(public_dump)
     assert result.diagnostics.tokens.total_tokens == 40
+    assert result.diagnostics.operation_tokens["extraction"].api_requests == 1
+    assert result.diagnostics.operation_tokens["clue"].api_requests == 1
     assert len(result.provenance) == 8
 
 
