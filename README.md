@@ -73,7 +73,9 @@ python scripts/import_pib_corpus.py --date 2026-12-30 --output data/real/2026-12
 
 The PIB policy permits free reproduction of material on the site without prior approval, requires accurate reproduction and prominent source acknowledgement, and excludes third-party material. The importer records PIB attribution and does not treat linked or embedded third-party material as corpus content.
 
-For the current deadline schedule, the PDF itself specifies relative requirements rather than calendar dates: five distinct training news days and three unseen final news days, including the day before submission. With submission due 3 January 2027, the persisted working manifest uses development on 30 December, training on 25–29 December, and held-out evaluation on 31 December, 1 January, and 2 January. The development corpus is not an evaluation corpus, and held-out article bodies must remain unavailable until evaluation. The listed corpora remain pending until releases are actually retrieved and verified.
+For the current deadline schedule, the PDF itself specifies relative requirements rather than calendar dates: five distinct training news days and three unseen final news days, including the day before submission. With submission due 3 January 2027, the persisted working manifest uses development on 27 November and 30 December, training on 25–29 December, and held-out evaluation on 31 December, 1 January, and 2 January. Development dates are excluded from training and evaluation, and held-out article bodies must remain unavailable until evaluation. The listed corpora remain pending until releases are actually retrieved and verified.
+
+The importer accepts both the legacy PIB timestamp markup and the current `Posted On:` release layout. The November 27 development cache contains seven verified PIB releases: two sports, three entertainment/IFFI, and two current-affairs articles.
 
 ## LLM smoke test
 
@@ -111,6 +113,8 @@ python scripts/smoke_player.py
 ```
 
 The player receives only the masked public puzzle and persona-filtered article views. Private answer verification and letter revelation remain in `PrivateEvaluator`. A model/API failure, malformed guess, or exhausted quota is an infrastructure failure and never increments the persona's miss streak.
+
+For a zero-token diagnostic, `scripts/run_real_development.py --player-provider retrieval` uses only public clues, crossing letters, and words independently extracted from persona-authorized article views. It does not read creator candidates or private answers. This is an optional reproducible baseline; the LLM player remains the intended configurable player.
 
 ## Crossword solver demonstration
 

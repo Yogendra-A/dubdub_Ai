@@ -75,13 +75,18 @@ class DatasetManifest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     development_date: date
+    additional_development_dates: list[date] = Field(default_factory=list)
     training_dates: list[date] = Field(min_length=5, max_length=5)
     heldout_dates: list[date] = Field(min_length=3, max_length=3)
     pending_dates: list[date] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_separation(self) -> DatasetManifest:
-        groups = [self.training_dates, self.heldout_dates, [self.development_date]]
+        groups = [
+            self.training_dates,
+            self.heldout_dates,
+            [self.development_date, *self.additional_development_dates],
+        ]
         flattened = [item for group in groups for item in group]
         if len(flattened) != len(set(flattened)):
             raise ValueError("development, training and held-out dates must be disjoint")

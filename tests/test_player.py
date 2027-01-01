@@ -18,6 +18,7 @@ from crossword_engine.news import (
     filter_articles_for_persona,
 )
 from crossword_engine.player import (
+    DeterministicRetrievalPlayer,
     FixedPersonaPlayer,
     PlayerConfig,
     PlayerInfrastructureError,
@@ -202,6 +203,20 @@ def test_plain_text_invalid_guess_reports_sanitized_reason(sample_puzzle) -> Non
             "sports_fan",
             PrivateEvaluator(sample_puzzle),
         )
+
+
+def test_retrieval_player_returns_full_word_from_authorized_news(sample_puzzle) -> None:
+    corpus = make_articles()
+    player = DeterministicRetrievalPlayer()
+    result = player.play(
+        build_public_view(sample_puzzle),
+        filter_articles_for_persona(corpus, "sports_fan"),
+        "sports_fan",
+        PrivateEvaluator(sample_puzzle),
+    )
+
+    assert all(len(attempt.guess) != 1 for attempt in result.trace.attempts)
+    assert result.token_report.total_tokens == 0
 
 
 def test_telemetry_is_chronological_and_official_trace_compatible(sample_puzzle) -> None:

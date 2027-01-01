@@ -1,5 +1,8 @@
 {
   "development_date": "2026-12-30",
+  "additional_development_dates": [
+    "2026-11-27"
+  ],
   "training_dates": [
     "2026-12-25",
     "2026-12-26",

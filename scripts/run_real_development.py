@@ -12,6 +12,7 @@ from crossword_engine.models import SubmissionPuzzle
 from crossword_engine.news import filter_articles_for_persona
 from crossword_engine.news_cache import load_corpus_json
 from crossword_engine.player import (
+    DeterministicRetrievalPlayer,
     FixedPersonaPlayer,
     PlayerConfig,
     PlayerInfrastructureError,
@@ -23,7 +24,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--player-provider", choices=("gemini", "groq"), default="gemini")
+    parser.add_argument(
+        "--player-provider", choices=("gemini", "groq", "retrieval"), default="gemini"
+    )
     parser.add_argument("--player-model")
     args = parser.parse_args()
 
@@ -59,11 +62,19 @@ def main() -> int:
     player_model = args.player_model or (
         "gemini-3.5-flash-lite" if args.player_provider == "gemini" else "openai/gpt-oss-20b"
     )
-    player_config = PlayerConfig(provider=args.player_provider, model=player_model)
+    player_config = (
+        None
+        if args.player_provider == "retrieval"
+        else PlayerConfig(provider=args.player_provider, model=player_model)
+    )
     plays = []
     reports = []
     for persona in ("sports_fan", "entertainment_fan", "current_affairs_fan"):
-        player = FixedPersonaPlayer(player_config)
+        player = (
+            DeterministicRetrievalPlayer()
+            if args.player_provider == "retrieval"
+            else FixedPersonaPlayer(player_config)
+        )
         try:
             played = player.play(
                 result.public_puzzle,

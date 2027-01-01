@@ -86,8 +86,10 @@ class PibImporter:
             raise PibFetchError(f"PIB request failed: {type(error).__name__}") from error
         parser = _ReleaseParser()
         parser.feed(html)
-        title = _clean_join(parser.title)
-        published = _parse_posted_date(_clean_join(parser.published))
+        title = _clean_join(parser.title) or _title_from_html(html)
+        published = _parse_posted_date(_clean_join(parser.published)) or _parse_posted_date(
+            re.sub(r"<[^>]+>", " ", html)
+        )
         body = _clean_join(parser.body)
         ministry = _clean_join(parser.ministry)
         if not title or not published or not body:
@@ -132,6 +134,15 @@ def _parse_posted_date(value: str) -> datetime | None:
     if not match:
         return None
     return datetime.strptime(match.group(1), "%d %b %Y %I:%M%p").replace(tzinfo=UTC)
+
+
+def _title_from_html(html: str) -> str:
+    match = re.search(
+        r'<h1[^>]+id=["\']Titleh2["\'][^>]*>(.*?)</h1>', html, re.IGNORECASE | re.DOTALL
+    )
+    if not match:
+        return ""
+    return _clean_join(re.sub(r"<[^>]+>", " ", match.group(1)).split())
 
 
 def _release_id(url: str) -> str:

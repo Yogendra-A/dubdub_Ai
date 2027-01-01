@@ -86,6 +86,7 @@ from .news_cache import (
 )
 from .pib import PIB_LICENSE, PIB_PUBLISHER, PibFetchError, PibImporter
 from .player import (
+    DeterministicRetrievalPlayer,
     EvaluationOutcome,
     FixedPersonaPlayer,
     GuessResponse,
@@ -148,6 +149,7 @@ __all__ = [
     "CorpusCompleteness",
     "CorpusValidationError",
     "DailyNewsCorpus",
+    "DeterministicRetrievalPlayer",
     "EvaluationOutcome",
     "FixedPersonaPlayer",
     "GuessResponse",

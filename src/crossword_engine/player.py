@@ -316,6 +316,64 @@ class FixedPersonaPlayer:
         )
 
 
+class DeterministicRetrievalPlayer:
+    """Zero-token player using only public clues and persona-authorized news text."""
+
+    GIVE_UP_LIMITS = FixedPersonaPlayer.GIVE_UP_LIMITS
+
+    def play(
+        self,
+        public_puzzle: PublicPuzzle,
+        articles: Sequence[PlayerArticle],
+        persona: Persona,
+        evaluator: GuessEvaluator,
+        prior_result: PlayerResult | None = None,
+    ) -> PlayerResult:
+        current_public = prior_result.final_public_puzzle if prior_result else public_puzzle
+        traces = list(prior_result.trace.attempts) if prior_result else []
+        attempted = {item.word for item in traces}
+        solved = set()
+        misses = traces[-1].guess == "" if traces else False
+        misses = 0
+        if traces:
+            for item in traces:
+                misses = 0 if item.guess else misses + 1
+        while misses < self.GIVE_UP_LIMITS[persona]:
+            entry = _select_entry(current_public, attempted)
+            if entry is None:
+                break
+            guess = _retrieval_guess(entry, current_public, articles)
+            outcome = evaluator.evaluate(current_public, entry.id, guess)
+            attempted.add(entry.id)
+            traces.append(Attempt(word=entry.id, guess=guess))
+            if outcome.correct:
+                solved.add(entry.id)
+                misses = 0
+            else:
+                misses += 1
+            current_public = outcome.public_puzzle
+        gave_up = misses >= self.GIVE_UP_LIMITS[persona]
+        return PlayerResult(
+            trace=PlayTrace(
+                persona=persona,
+                attempts=traces,
+                gave_up=gave_up,
+                words_solved=len(solved),
+            ),
+            telemetry=(),
+            token_report=PlayerTokenReport(
+                input_tokens=0,
+                output_tokens=0,
+                reasoning_tokens=0,
+                total_tokens=0,
+                api_requests=0,
+                retries=0,
+            ),
+            final_public_puzzle=current_public,
+            give_up_reason=(f"{misses} consecutive incorrect guesses" if gave_up else None),
+        )
+
+
 def _select_entry(public: PublicPuzzle, attempted: set[str]):
     available = [entry for entry in public.entries if entry.id not in attempted]
     if not available:
@@ -335,6 +393,31 @@ def _entry_pattern(public: PublicPuzzle, entry) -> str:
     row_step, col_step = (0, 1) if entry.direction == "across" else (1, 0)
     row, col = entry.row - 1, entry.col - 1
     return "".join(grid[row + row_step * i][col + col_step * i] for i in range(entry.length))
+
+
+def _retrieval_guess(entry, public: PublicPuzzle, articles: Sequence[PlayerArticle]) -> str:
+    pattern = _entry_pattern(public, entry)
+    clue_tokens = set(re.findall(r"[A-Za-z]{3,}", entry.clue.casefold()))
+    candidates: dict[str, tuple[int, int]] = {}
+    for article in articles:
+        text = f"{article.title} {article.body or ''}"
+        tokens = re.findall(r"[A-Za-z]{3,}", text.upper())
+        words = set(tokens)
+        words.update(tokens[index] + tokens[index + 1] for index in range(len(tokens) - 1))
+        article_text = text.casefold()
+        relevance = sum(token in article_text for token in clue_tokens)
+        for word in words:
+            if len(word) != entry.length or any(
+                known != "." and known != word[index] for index, known in enumerate(pattern)
+            ):
+                continue
+            candidates[word] = (
+                candidates.get(word, (0, 0))[0] + int(word.casefold() in article_text),
+                max(candidates.get(word, (0, 0))[1], relevance),
+            )
+    if not candidates:
+        return ""
+    return max(candidates, key=lambda word: (*candidates[word], word))
 
 
 def _retrieve_articles(

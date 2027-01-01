@@ -42,6 +42,17 @@ def test_persisted_manifest_has_correct_disjoint_schedule():
     manifest = DatasetManifest.load(Path("config/dataset_manifest.json"))
 
     assert manifest.development_date == date(2026, 12, 30)
+    assert manifest.additional_development_dates == [date(2026, 11, 27)]
     assert manifest.training_dates == [date(2026, 12, day) for day in range(25, 30)]
     assert manifest.heldout_dates == [date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2)]
-    assert len({manifest.development_date, *manifest.training_dates, *manifest.heldout_dates}) == 9
+    assert (
+        len(
+            {
+                manifest.development_date,
+                *manifest.additional_development_dates,
+                *manifest.training_dates,
+                *manifest.heldout_dates,
+            }
+        )
+        == 10
+    )

@@ -12,6 +12,12 @@ HTML = """
 <span style="font-size:16px">The event includes athletics and football.</span>
 """
 
+CURRENT_HTML = """
+<h1 id="Titleh2">IFFI Film Release</h1>
+<div class="i57-meta"><strong>Posted On:</strong> 27 NOV 2026 3:17PM</div>
+<div id="pibReleaseBody"><p style="font-size:16px">Film details from the official release.</p></div>
+"""
+
 
 def test_pib_parser_builds_date_valid_article(monkeypatch):
     class Response:
@@ -57,6 +63,29 @@ def test_pib_parser_rejects_wrong_date(monkeypatch):
             "https://www.pib.gov.in/PressReleasePage.aspx?PRID=123",
             expected_date=date(2027, 1, 1),
         )
+
+
+def test_pib_parser_accepts_current_release_layout(monkeypatch):
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return CURRENT_HTML.encode()
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Response())
+    article = PibImporter().fetch_article(
+        "https://www.pib.gov.in/PressReleasePage.aspx?PRID=456",
+        expected_date=date(2026, 11, 27),
+    )
+
+    assert article.title == "IFFI Film Release"
+    assert article.body == "Film details from the official release."
 
 
 def test_pib_parser_rejects_non_pib_domain():
