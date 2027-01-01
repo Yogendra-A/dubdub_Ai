@@ -1,0 +1,211 @@
+from datetime import UTC, date, datetime
+
+from pydantic import BaseModel
+
+from crossword_engine.creator import (
+    CandidateBatchResponse,
+    ClueBatchResponse,
+    ClueItem,
+    Creator,
+    CreatorConfig,
+    ExtractedCandidate,
+    clue_is_grounded,
+    default_candidate_score,
+)
+from crossword_engine.crossword import SolverConfig
+from crossword_engine.llm import LLMResult, TokenUsage
+from crossword_engine.news import DailyNewsCorpus, NewsArticle, content_digest
+
+ANSWERS = "TRAILER WICKET ALBUM BUDGET MEDAL MERGER ACTOR SINGER".split()
+
+
+class FakeLLM:
+    def __init__(self, responses: list[BaseModel]) -> None:
+        self.responses = iter(responses)
+        self.calls = 0
+
+    def generate(self, prompt: str, response_model: type[BaseModel]) -> LLMResult:
+        self.calls += 1
+        response = next(self.responses)
+        return LLMResult(
+            data=response_model.model_validate(response.model_dump()),
+            provider="groq",
+            model="openai/gpt-oss-20b",
+            latency_ms=1,
+            usage=TokenUsage(prompt_tokens=10, completion_tokens=10, total_tokens=20),
+        )
+
+
+def make_corpus() -> DailyNewsCorpus:
+    articles = []
+    for index, answer in enumerate(ANSWERS):
+        title = f"{answer} headline report"
+        body = f"The {answer.lower()} story was reported in this synthetic fixture."
+        url = f"https://example.test/news/{index}"
+        articles.append(
+            NewsArticle(
+                article_id=f"article-{index}",
+                title=title,
+                url=url,
+                publisher="Synthetic fixture only",
+                published_at=datetime(2025, 11, 10, 12, tzinfo=UTC),
+                news_date=date(2025, 11, 10),
+                topic=(
+                    "sports" if index < 2 else "entertainment" if index < 4 else "current_affairs"
+                ),
+                body=body,
+                source_kind="other",
+                content_hash=content_digest(title, body, url),
+            )
+        )
+    return DailyNewsCorpus(
+        corpus_id="creator-fixture",
+        news_date=date(2025, 11, 10),
+        provider="synthetic-fixture",
+        retrieved_at=datetime(2025, 11, 10, 13, tzinfo=UTC),
+        articles=articles,
+    )
+
+
+def extraction_response(
+    corpus: DailyNewsCorpus, answers: list[str] = ANSWERS
+) -> CandidateBatchResponse:
+    return CandidateBatchResponse(
+        [
+            ExtractedCandidate(
+                article_id=f"article-{index}",
+                answer=answer,
+                evidence_quote=corpus.articles[index].title,
+            )
+            for index, answer in enumerate(answers)
+        ]
+    )
+
+
+def clue_response(ids: list[str]) -> ClueBatchResponse:
+    return ClueBatchResponse(
+        [ClueItem(candidate_id=identifier, clue="headline report story") for identifier in ids]
+    )
+
+
+def make_creator(fake: FakeLLM, **kwargs) -> Creator:
+    config = CreatorConfig(
+        extraction_batch_size=8,
+        solver_config=SolverConfig(max_nodes=100_000, max_seconds=5),
+        **kwargs,
+    )
+    return Creator(config=config, llm=fake)
+
+
+def test_creator_builds_grounded_private_and_masked_public_outputs() -> None:
+    corpus = make_corpus()
+    fake = FakeLLM(
+        [
+            extraction_response(corpus),
+            clue_response([f"article-{i}:{a}" for i, a in enumerate(ANSWERS)]),
+        ]
+    )
+
+    result = make_creator(fake).create(corpus, puzzle_id="fixture-puzzle")
+
+    assert len(result.private_puzzle.words) == 8
+    assert all(word.clue == "headline report story" for word in result.private_puzzle.words)
+    public_dump = result.public_puzzle.model_dump()
+    assert "answer" not in str(public_dump)
+    assert "source" not in str(public_dump)
+    assert result.diagnostics.tokens.total_tokens == 40
+    assert len(result.provenance) == 8
+
+
+def test_extraction_rejects_unsupported_and_invalid_source_references() -> None:
+    corpus = make_corpus()
+    response = CandidateBatchResponse(
+        [
+            ExtractedCandidate(article_id="article-0", answer="UNSEEN", evidence_quote="headline"),
+            ExtractedCandidate(article_id="missing", answer="TRAILER", evidence_quote="headline"),
+        ]
+    )
+    fake = FakeLLM([response])
+    creator = make_creator(fake)
+
+    candidates, rejected = creator.extract_candidates(corpus)
+
+    assert candidates == []
+    assert rejected["unsupported_answer"] == 1
+    assert rejected["invalid_source_reference"] == 1
+
+
+def test_duplicate_candidates_are_rejected() -> None:
+    corpus = make_corpus()
+    response = CandidateBatchResponse(
+        [
+            ExtractedCandidate(
+                article_id="article-0", answer="TRAILER", evidence_quote=corpus.articles[0].title
+            ),
+            ExtractedCandidate(
+                article_id="article-1", answer="TRAILER", evidence_quote=corpus.articles[1].title
+            ),
+        ]
+    )
+    creator = make_creator(FakeLLM([response]))
+
+    _, rejected = creator.extract_candidates(corpus)
+
+    assert rejected["duplicate_candidate"] == 1
+
+
+def test_generic_reporting_terms_are_rejected() -> None:
+    corpus = make_corpus()
+    response = CandidateBatchResponse(
+        [
+            ExtractedCandidate(
+                article_id="article-0", answer="HEADLINE", evidence_quote=corpus.articles[0].title
+            )
+        ]
+    )
+
+    _, rejected = make_creator(FakeLLM([response])).extract_candidates(corpus)
+
+    assert rejected["generic_candidate"] == 1
+
+
+def test_invalid_clue_is_retried_only_for_the_invalid_entry() -> None:
+    corpus = make_corpus()
+    extraction = extraction_response(corpus)
+    identifiers = [f"article-{i}:{answer}" for i, answer in enumerate(ANSWERS)]
+    first = ClueBatchResponse(
+        [
+            ClueItem(
+                candidate_id=identifier, clue=("TRAILER" if i == 0 else "headline report story")
+            )
+            for i, identifier in enumerate(identifiers)
+        ]
+    )
+    second = ClueBatchResponse(
+        [ClueItem(candidate_id=identifiers[0], clue="headline report story")]
+    )
+    fake = FakeLLM([extraction, first, second])
+
+    result = make_creator(fake).create(corpus)
+
+    assert fake.calls == 3
+    assert result.diagnostics.clue_batches == 2
+    assert result.diagnostics.clue_retries == 1
+
+
+def test_clue_leakage_and_grounding_are_rejected() -> None:
+    corpus = make_corpus()
+    candidate = make_creator(FakeLLM([extraction_response(corpus)])).extract_candidates
+    extracted, _ = candidate(corpus)
+
+    assert clue_is_grounded("TRAILER headline", extracted[0]) is False
+    assert clue_is_grounded("headline report story", extracted[0]) is True
+
+
+def test_feature_score_is_deterministic_and_headline_visible_is_preferred() -> None:
+    corpus = make_corpus()
+    fake = FakeLLM([extraction_response(corpus)])
+    candidates, _ = make_creator(fake).extract_candidates(corpus)
+
+    assert all(item.features.headline_visibility for item in candidates)
+    assert default_candidate_score(candidates[1]) > default_candidate_score(candidates[0])

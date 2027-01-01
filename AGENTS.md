@@ -36,3 +36,17 @@ The assignment PDF, `sample_puzzle.json`, and `check_puzzle.py` are the source o
 - Do not introduce a framework or service unless it directly supports an assignment requirement.
 - Do not fabricate evaluation results.
 - Keep commits focused with human-written messages explaining the actual change.
+
+## Token efficiency
+
+- Minimize application and Codex development tokens.
+- Use concise prompts and compact structured responses.
+- Send only relevant article evidence.
+- Avoid redundant API calls and unnecessary file reads.
+- Use deterministic Python for validation and scoring.
+- Configure task-specific output-token limits.
+- Track actual input, output and total tokens.
+- Report retries, cache hits and API request counts.
+- Report Codex token usage separately if accessible.
+- Never fabricate token usage.
+- Preserve correctness and assignment requirements.

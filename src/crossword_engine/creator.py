@@ -1,0 +1,495 @@
+"""News-grounded candidate extraction, crossword creation, and clue generation."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field, RootModel
+
+from .config import LLMConfig
+from .crossword import SolverConfig, build_crossword
+from .llm import LLMClient, LLMResult
+from .models import CandidateAnswer, PrivatePuzzle, PublicPuzzle, SourceMetadata, Topic
+from .news import DailyNewsCorpus, NewsArticle
+from .public_view import build_public_view
+from .validation import validate_puzzle_structure
+
+
+class ExtractedCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    article_id: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    evidence_quote: str = Field(min_length=1)
+
+
+class CandidateBatchResponse(RootModel[list[ExtractedCandidate]]):
+    root: list[ExtractedCandidate] = Field(max_length=20)
+
+    @property
+    def candidates(self) -> list[ExtractedCandidate]:
+        return self.root
+
+
+class ClueItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str = Field(min_length=1)
+    clue: str = Field(min_length=3, max_length=180)
+
+
+class ClueBatchResponse(RootModel[list[ClueItem]]):
+    root: list[ClueItem] = Field(max_length=8)
+
+    @property
+    def clues(self) -> list[ClueItem]:
+        return self.root
+
+
+AnswerType = Literal["headline_term", "body_term"]
+
+_GENERIC_CANDIDATES = {
+    "about",
+    "article",
+    "development",
+    "fixture",
+    "headline",
+    "news",
+    "reported",
+    "report",
+    "story",
+    "synthetic",
+}
+
+
+class CandidateFeatures(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    topic: Topic
+    answer_length: int = Field(ge=3, le=9)
+    headline_visibility: bool
+    source_article_id: str = Field(min_length=1)
+    answer_type: AnswerType
+    estimated_familiarity: float = Field(ge=0.0, le=1.0)
+
+
+class CreatorCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    candidate: CandidateAnswer
+    evidence: str = Field(min_length=1)
+    features: CandidateFeatures
+
+    @property
+    def candidate_id(self) -> str:
+        return self.candidate.candidate_id
+
+
+class TokenReport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    reasoning_tokens: int | None = None
+    total_tokens: int | None = None
+    api_requests: int = Field(ge=0)
+    retries: int = Field(ge=0)
+    cache_hits: int = Field(ge=0)
+
+
+class CreatorDiagnostics(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    article_count: int = Field(ge=0)
+    extraction_batches: int = Field(ge=0)
+    extracted_candidates: int = Field(ge=0)
+    accepted_candidates: int = Field(ge=0)
+    rejected_candidates: dict[str, int]
+    clue_batches: int = Field(ge=0)
+    clue_retries: int = Field(ge=0)
+    solver_nodes: int = Field(ge=0)
+    solver_backtracks: int = Field(ge=0)
+    tokens: TokenReport
+
+
+@dataclass(frozen=True)
+class CreatorResult:
+    private_puzzle: PrivatePuzzle
+    public_puzzle: PublicPuzzle
+    candidates: tuple[CreatorCandidate, ...]
+    provenance: dict[str, SourceMetadata]
+    diagnostics: CreatorDiagnostics
+
+
+class StructuredGenerator(Protocol):
+    def generate(self, prompt: str, response_model: type[BaseModel]) -> LLMResult: ...
+
+
+class CreatorError(RuntimeError):
+    """Raised when creator input, grounding, clue generation, or construction fails."""
+
+    def __init__(self, reason: str, diagnostics: str) -> None:
+        self.reason = reason
+        self.diagnostics = diagnostics
+        super().__init__(f"{reason}: {diagnostics}")
+
+
+@dataclass(frozen=True)
+class CreatorConfig:
+    llm_config: LLMConfig = field(
+        default_factory=lambda: LLMConfig(
+            provider="groq", model="openai/gpt-oss-20b", temperature=0.0, max_output_tokens=1536
+        )
+    )
+    extraction_batch_size: int = 2
+    max_candidates: int = 50
+    clue_directness: str = "moderate"
+    max_clue_retries: int = 2
+    solver_config: SolverConfig = field(
+        default_factory=lambda: SolverConfig(max_nodes=100_000, max_seconds=10.0)
+    )
+
+    def __post_init__(self) -> None:
+        if self.extraction_batch_size < 1:
+            raise ValueError("extraction_batch_size must be positive")
+        if self.max_candidates < 8:
+            raise ValueError("max_candidates must be at least eight")
+        if self.max_clue_retries < 0:
+            raise ValueError("max_clue_retries must not be negative")
+        if self.clue_directness not in {"indirect", "moderate", "direct"}:
+            raise ValueError("clue_directness must be indirect, moderate, or direct")
+
+    @classmethod
+    def from_env(cls) -> CreatorConfig:
+        """Load creator settings while defaulting to the approved Groq model."""
+
+        import os
+
+        provider = os.getenv("CREATOR_LLM_PROVIDER", "groq")
+        model = os.getenv("CREATOR_LLM_MODEL", "openai/gpt-oss-20b")
+        output_tokens = int(os.getenv("CREATOR_MAX_OUTPUT_TOKENS", "1536"))
+        llm_config = LLMConfig.from_env(provider=provider).model_copy(
+            update={"model": model, "max_output_tokens": output_tokens}
+        )
+        return cls(llm_config=llm_config)
+
+
+class Creator:
+    """Create one grounded private/public puzzle from one validated daily corpus."""
+
+    def __init__(
+        self,
+        *,
+        config: CreatorConfig | None = None,
+        llm: StructuredGenerator | None = None,
+        candidate_scorer: Callable[[CreatorCandidate], float] | None = None,
+    ) -> None:
+        self.config = config or CreatorConfig()
+        self.llm = llm or LLMClient(self.config.llm_config)
+        self.candidate_scorer = candidate_scorer or default_candidate_score
+        self._usage = _UsageAccumulator()
+
+    def create(
+        self, corpus: DailyNewsCorpus, *, puzzle_id: str = "creator-puzzle"
+    ) -> CreatorResult:
+        if not corpus.articles:
+            raise CreatorError("empty_corpus", "at least one news article is required")
+
+        candidates, rejected = self.extract_candidates(corpus)
+        if len(candidates) < 8:
+            raise CreatorError(
+                "insufficient_candidates",
+                f"accepted {len(candidates)} grounded candidates; eight are required",
+            )
+        selected, base_puzzle = self._select_crossword(candidates, corpus.news_date, puzzle_id)
+        clues = self.generate_clues(selected)
+        private = _apply_clues(base_puzzle, selected, clues)
+        validate_puzzle_structure(private)
+        public = build_public_view(private)
+        diagnostics = CreatorDiagnostics(
+            article_count=len(corpus.articles),
+            extraction_batches=self._usage.extraction_batches,
+            extracted_candidates=self._usage.extracted_candidates,
+            accepted_candidates=len(candidates),
+            rejected_candidates=dict(rejected),
+            clue_batches=self._usage.clue_batches,
+            clue_retries=self._usage.clue_retries,
+            solver_nodes=self._usage.solver_nodes,
+            solver_backtracks=self._usage.solver_backtracks,
+            tokens=self._usage.report(),
+        )
+        provenance = {item.candidate_id: item.candidate.source for item in selected}
+        return CreatorResult(
+            private_puzzle=private,
+            public_puzzle=public,
+            candidates=tuple(candidates),
+            provenance=provenance,
+            diagnostics=diagnostics,
+        )
+
+    def extract_candidates(
+        self, corpus: DailyNewsCorpus
+    ) -> tuple[list[CreatorCandidate], Counter[str]]:
+        articles = corpus.articles
+        accepted: list[CreatorCandidate] = []
+        rejected: Counter[str] = Counter()
+        seen_answers: set[str] = set()
+        for start in range(0, len(articles), self.config.extraction_batch_size):
+            batch = articles[start : start + self.config.extraction_batch_size]
+            prompt = _candidate_prompt(batch, self.config.max_candidates - len(accepted))
+            response = self._generate(prompt, CandidateBatchResponse, operation="extraction")
+            self._usage.extracted_candidates += len(response.data.candidates)
+            by_id = {article.article_id: article for article in batch}
+            for item in response.data.candidates:
+                try:
+                    candidate = _ground_candidate(item, by_id, seen_answers)
+                except CreatorError as error:
+                    rejected[error.reason] += 1
+                    continue
+                seen_answers.add(candidate.candidate.answer)
+                accepted.append(candidate)
+                if len(accepted) >= self.config.max_candidates:
+                    return accepted, rejected
+        return accepted, rejected
+
+    def generate_clues(self, selected: Sequence[CreatorCandidate]) -> dict[str, str]:
+        pending = list(selected)
+        clues: dict[str, str] = {}
+        for retry in range(self.config.max_clue_retries + 1):
+            if not pending:
+                return clues
+            prompt = _clue_prompt(pending, self.config.clue_directness)
+            response = self._generate(prompt, ClueBatchResponse, operation="clue")
+            returned = {item.candidate_id: item.clue for item in response.data.clues}
+            next_pending: list[CreatorCandidate] = []
+            for candidate in pending:
+                clue = returned.get(candidate.candidate_id)
+                if clue is not None and clue_is_grounded(clue, candidate):
+                    clues[candidate.candidate_id] = clue.strip()
+                else:
+                    next_pending.append(candidate)
+            if next_pending and retry < self.config.max_clue_retries:
+                self._usage.clue_retries += 1
+            pending = next_pending
+        if pending:
+            raise CreatorError(
+                "clue_generation_failed",
+                f"no grounded clue after bounded retries for {len(pending)} selected answers",
+            )
+        return clues
+
+    def _select_crossword(
+        self, candidates: list[CreatorCandidate], news_date: date, puzzle_id: str
+    ) -> tuple[list[CreatorCandidate], PrivatePuzzle]:
+        by_id = {item.candidate_id: item for item in candidates}
+        result = build_crossword(
+            [item.candidate.model_copy(update={"clue": "Pending clue"}) for item in candidates],
+            puzzle_id=puzzle_id,
+            news_date=news_date,
+            config=self.config.solver_config,
+            candidate_score=lambda candidate: self.candidate_scorer(by_id[candidate.candidate_id]),
+        )
+        self._usage.solver_nodes = result.stats.nodes_explored
+        self._usage.solver_backtracks = result.stats.backtracks
+        selected_ids = {placement.candidate_id for placement in result.placements}
+        return [item for item in candidates if item.candidate_id in selected_ids], result.puzzle
+
+    def _generate(self, prompt: str, response_model: type[BaseModel], *, operation: str):
+        result = self.llm.generate(prompt, response_model)
+        if operation == "extraction":
+            self._usage.extraction_batches += 1
+        else:
+            self._usage.clue_batches += 1
+        self._usage.add(result)
+        return result
+
+
+def default_candidate_score(candidate: CreatorCandidate) -> float:
+    """Small deterministic baseline score; adaptive learning can replace this hook later."""
+
+    length_bonus = 0.2 if candidate.features.answer_length in {4, 5, 6} else 0.0
+    return float(candidate.features.headline_visibility) + length_bonus
+
+
+def normalize_answer(value: str) -> str:
+    return re.sub(r"[^A-Za-z]", "", value).upper()
+
+
+def clue_is_grounded(clue: str, candidate: CreatorCandidate) -> bool:
+    normalized_clue = normalize_answer(clue)
+    if candidate.candidate.answer in normalized_clue:
+        return False
+    clue_tokens = _meaningful_tokens(clue)
+    evidence_tokens = _meaningful_tokens(candidate.evidence)
+    return bool(clue_tokens & evidence_tokens)
+
+
+def _ground_candidate(
+    item: ExtractedCandidate,
+    articles: dict[str, NewsArticle],
+    seen_answers: set[str],
+) -> CreatorCandidate:
+    article = articles.get(item.article_id)
+    if article is None:
+        raise CreatorError("invalid_source_reference", item.article_id)
+    answer = normalize_answer(item.answer)
+    if not re.fullmatch(r"[A-Z]{3,9}", answer):
+        raise CreatorError("invalid_answer_format", answer or "empty")
+    if answer.casefold() in _GENERIC_CANDIDATES:
+        raise CreatorError("generic_candidate", answer)
+    if answer in seen_answers:
+        raise CreatorError("duplicate_candidate", answer)
+    article_text = _normalized_text(f"{article.title} {article.body}")
+    if answer.casefold() not in article_text:
+        raise CreatorError("unsupported_answer", answer)
+    if not _quote_in_article(item.evidence_quote, article):
+        raise CreatorError("invalid_evidence", article.article_id)
+    headline_visible = answer.casefold() in _normalized_text(article.title)
+    candidate_id = f"{article.article_id}:{answer}"
+    features = CandidateFeatures(
+        topic=article.topic,
+        answer_length=len(answer),
+        headline_visibility=headline_visible,
+        source_article_id=article.article_id,
+        answer_type="headline_term" if headline_visible else "body_term",
+        estimated_familiarity=_familiarity(answer, headline_visible),
+    )
+    return CreatorCandidate(
+        candidate=CandidateAnswer(
+            candidate_id=candidate_id,
+            answer=answer,
+            clue="Pending clue",
+            topic=article.topic,
+            source=SourceMetadata(
+                title=article.title,
+                url=str(article.url),
+                published_date=article.news_date,
+            ),
+        ),
+        evidence=item.evidence_quote,
+        features=features,
+    )
+
+
+def _candidate_prompt(articles: Sequence[NewsArticle], remaining: int) -> str:
+    evidence = [
+        {
+            "article_id": article.article_id,
+            "topic": article.topic,
+            "title": article.title,
+            "evidence": _article_evidence(article),
+        }
+        for article in articles
+    ]
+    payload = json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))
+    return (
+        "Return JSON only as an array of objects; each object has article_id, "
+        "answer, and evidence_quote. Extract at most "
+        f"{max(0, min(8, remaining))} exact 3-9 letter terms from these records. "
+        "Answers must occur in the supplied evidence after normalization. Do not invent "
+        f"facts; preserve article IDs and quote exact evidence. Records={payload}"
+    )
+
+
+def _clue_prompt(candidates: Sequence[CreatorCandidate], directness: str) -> str:
+    items = [
+        {
+            "candidate_id": item.candidate_id,
+            "answer": item.candidate.answer,
+            "evidence": item.evidence,
+        }
+        for item in candidates
+    ]
+    payload = json.dumps(items, ensure_ascii=False, separators=(",", ":"))
+    return (
+        "Return JSON only as an array of objects; each object has candidate_id and "
+        f"clue. Write one concise {directness} clue for each item. Use only the evidence, "
+        "never reveal or spell the answer, and preserve candidate_id. Items="
+        f"{payload}"
+    )
+
+
+def _article_evidence(article: NewsArticle, limit: int = 600) -> str:
+    body = re.split(r"(?<=[.!?])\s+", article.body.strip())
+    return " ".join([article.title, *body[:2]])[:limit]
+
+
+def _quote_in_article(quote: str, article: NewsArticle) -> bool:
+    return _normalized_text(quote) in _normalized_text(f"{article.title} {article.body}")
+
+
+def _normalized_text(value: str) -> str:
+    return re.sub(r"[^a-z]", "", value.casefold())
+
+
+def _meaningful_tokens(value: str) -> set[str]:
+    stopwords = {"the", "and", "for", "with", "from", "that", "this", "into", "about"}
+    return {
+        token.casefold()
+        for token in re.findall(r"[A-Za-z]{4,}", value)
+        if token.casefold() not in stopwords
+    }
+
+
+def _familiarity(answer: str, headline_visible: bool) -> float:
+    base = 0.55 if headline_visible else 0.35
+    length_penalty = max(0, len(answer) - 6) * 0.04
+    return round(max(0.0, min(1.0, base - length_penalty)), 3)
+
+
+def _apply_clues(
+    puzzle: PrivatePuzzle, selected: Sequence[CreatorCandidate], clues: dict[str, str]
+) -> PrivatePuzzle:
+    candidate_by_answer = {item.candidate.answer: item for item in selected}
+    words = [
+        word.model_copy(update={"clue": clues[candidate_by_answer[word.answer].candidate_id]})
+        for word in puzzle.words
+    ]
+    return puzzle.model_copy(update={"words": words})
+
+
+class _UsageAccumulator:
+    def __init__(self) -> None:
+        self.input_tokens: int | None = 0
+        self.output_tokens: int | None = 0
+        self.reasoning_tokens: int | None = 0
+        self.total_tokens: int | None = 0
+        self.api_requests = 0
+        self.retries = 0
+        self.cache_hits = 0
+        self.extraction_batches = 0
+        self.extracted_candidates = 0
+        self.clue_batches = 0
+        self.clue_retries = 0
+        self.solver_nodes = 0
+        self.solver_backtracks = 0
+
+    def add(self, result: LLMResult) -> None:
+        self.api_requests += result.request_count
+        self.retries += result.retry_count
+        self.input_tokens = _sum_optional(self.input_tokens, result.usage.prompt_tokens)
+        self.output_tokens = _sum_optional(self.output_tokens, result.usage.completion_tokens)
+        self.total_tokens = _sum_optional(self.total_tokens, result.usage.total_tokens)
+
+    def report(self) -> TokenReport:
+        return TokenReport(
+            input_tokens=self.input_tokens,
+            output_tokens=self.output_tokens,
+            reasoning_tokens=self.reasoning_tokens,
+            total_tokens=self.total_tokens,
+            api_requests=self.api_requests,
+            retries=self.retries,
+            cache_hits=self.cache_hits,
+        )
+
+
+def _sum_optional(left: int | None, right: int | None) -> int | None:
+    if left is None or right is None:
+        return None
+    return left + right

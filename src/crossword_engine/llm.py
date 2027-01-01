@@ -45,6 +45,8 @@ class LLMResult[ResponseT: BaseModel]:
     model: str
     latency_ms: int
     usage: TokenUsage
+    request_count: int = 1
+    retry_count: int = 0
 
 
 class LLMClient:
@@ -80,6 +82,8 @@ class LLMClient:
                     model=self.config.resolved_model,
                     latency_ms=round((time.perf_counter() - started) * 1000),
                     usage=usage,
+                    request_count=attempt + 1,
+                    retry_count=attempt,
                 )
             except LLMStructuredOutputError:
                 raise
