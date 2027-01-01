@@ -211,6 +211,25 @@ class Creator:
                 "insufficient_candidates",
                 f"accepted {len(candidates)} grounded candidates; eight are required",
             )
+        return self.create_from_candidates(
+            corpus, candidates, puzzle_id=puzzle_id, rejected=rejected
+        )
+
+    def create_from_candidates(
+        self,
+        corpus: DailyNewsCorpus,
+        candidates: Sequence[CreatorCandidate],
+        *,
+        puzzle_id: str = "creator-puzzle",
+        rejected: Counter[str] | None = None,
+    ) -> CreatorResult:
+        """Create from a previously validated pool without repeating extraction."""
+        candidates = list(candidates)
+        if len(candidates) < 8:
+            raise CreatorError(
+                "insufficient_candidates",
+                f"accepted {len(candidates)} grounded candidates; eight are required",
+            )
         selected, base_puzzle = self._select_crossword(candidates, corpus.news_date, puzzle_id)
         clues = self.generate_clues(selected)
         private = _apply_clues(base_puzzle, selected, clues)
@@ -221,7 +240,7 @@ class Creator:
             extraction_batches=self._usage.extraction_batches,
             extracted_candidates=self._usage.extracted_candidates,
             accepted_candidates=len(candidates),
-            rejected_candidates=dict(rejected),
+            rejected_candidates=dict(rejected or {}),
             clue_batches=self._usage.clue_batches,
             clue_retries=self._usage.clue_retries,
             solver_nodes=self._usage.solver_nodes,

@@ -95,6 +95,7 @@ from .player import (
     PrivateEvaluator,
 )
 from .public_view import build_public_view, reveal_entry
+from .training import ExperimentConfig, ExperimentSummary, TrainingError, TrainingRunner
 from .validation import StructuralValidationError, validate_puzzle_structure
 
 __all__ = [
@@ -171,6 +172,10 @@ __all__ = [
     "save_corpus_json",
     "TokenUsage",
     "validate_puzzle_structure",
+    "ExperimentConfig",
+    "ExperimentSummary",
+    "TrainingError",
+    "TrainingRunner",
     "AdaptiveLearner",
     "AdaptivePolicy",
     "PolicyStore",

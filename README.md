@@ -36,6 +36,29 @@ Gemini calls default to 12 requests per minute with five seconds between request
 
 The learner is not a full training orchestrator: it does not choose dates, run five rounds, or evaluate held-out dates. Those controls belong to the later experiment pipeline, which must freeze the learned policy before final evaluation.
 
+## Training and held-out evaluation
+
+The orchestration layer is checkpointed and uses exactly five training dates and three disjoint evaluation dates. It stores candidate pools, puzzles, per-persona sessions, partial sessions, round feedback, policy snapshots, improvement logs, paired summaries, token reports, and learned-policy final submissions.
+
+With validated local corpus files named `YYYY-MM-DD.json`:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m crossword_engine train --corpus-dir data/corpus --output runs/experiment `
+  --training-dates 2026-01-01,2026-01-02,2026-01-03,2026-01-04,2026-01-05 `
+  --evaluation-dates 2026-02-01,2026-02-02,2026-02-03
+python -m crossword_engine evaluate --corpus-dir data/corpus --output runs/experiment `
+  --training-dates 2026-01-01,2026-01-02,2026-01-03,2026-01-04,2026-01-05 `
+  --evaluation-dates 2026-02-01,2026-02-02,2026-02-03
+python -m crossword_engine resume --corpus-dir data/corpus --output runs/experiment `
+  --training-dates 2026-01-01,2026-01-02,2026-01-03,2026-01-04,2026-01-05 `
+  --evaluation-dates 2026-02-01,2026-02-02,2026-02-03
+python -m crossword_engine validate runs/experiment/submissions
+python -m crossword_engine demo --output artifacts/synthetic-demo
+```
+
+`demo` uses only synthetic corpora and mocked players; its metrics must not be presented as real assignment results. Evaluation freezes both policies, reuses one extracted candidate pool per held-out date, never updates either policy, and runs the unchanged official checker against every complete submission.
+
 ## LLM smoke test
 
 Copy `.env.example` to `.env`, add local free-tier credentials, and run the opt-in smoke test:

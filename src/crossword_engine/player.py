@@ -118,6 +118,7 @@ class PrivateEvaluator:
     """Private answer checker; its answers never enter the player prompt."""
 
     def __init__(self, puzzle: PrivatePuzzle) -> None:
+        self._puzzle = puzzle
         self._answers = {word.id: word.answer for word in puzzle.words}
 
     def evaluate(self, public_puzzle: PublicPuzzle, entry_id: str, guess: str) -> EvaluationOutcome:
@@ -148,15 +149,16 @@ class FixedPersonaPlayer:
         articles: Sequence[PlayerArticle],
         persona: Persona,
         evaluator: GuessEvaluator,
+        prior_result: PlayerResult | None = None,
     ) -> PlayerResult:
         """Play without receiving private puzzle truth or previous-run state."""
 
-        current_public = public_puzzle
-        attempted: set[str] = set()
-        solved: set[str] = set()
-        misses = 0
-        traces: list[Attempt] = []
-        telemetry: list[GuessTelemetry] = []
+        current_public = prior_result.final_public_puzzle if prior_result else public_puzzle
+        traces: list[Attempt] = list(prior_result.trace.attempts) if prior_result else []
+        telemetry: list[GuessTelemetry] = list(prior_result.telemetry) if prior_result else []
+        attempted: set[str] = {item.word for item in traces}
+        solved: set[str] = {item.entry_id for item in telemetry if item.correct}
+        misses = telemetry[-1].consecutive_misses if telemetry else 0
         give_up_reason: str | None = None
 
         while misses < self.GIVE_UP_LIMITS[persona]:
