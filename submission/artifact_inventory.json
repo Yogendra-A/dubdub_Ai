@@ -1,0 +1,20 @@
+{
+  "status": "blocked_pending_january_2_corpus",
+  "official_config": "config/experiment_config.v1.json",
+  "dataset_manifest": "config/dataset_manifest.json",
+  "training_run": "runs/official-training-2027-01-02-v2",
+  "partial_evaluation_run": "runs/official-evaluation-2027-01-02",
+  "frozen_policies": [
+    "runs/official-training-2027-01-02-v2/policies/initial_frozen.json",
+    "runs/official-training-2027-01-02-v2/policies/learned_frozen.json"
+  ],
+  "available_heldout_dates": ["2026-12-31", "2027-01-01"],
+  "missing_heldout_dates": ["2027-01-02"],
+  "final_submission_jsons": [],
+  "official_starter_files_unchanged": true,
+  "learning_updates_during_heldout": false,
+  "notes": [
+    "The January 2 corpus was not substituted with January 1 material or an event invitation.",
+    "Final submission JSONs remain intentionally absent until all three dates are evaluated."
+  ]
+}
