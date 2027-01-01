@@ -25,9 +25,9 @@ class SequentialDifficultyEstimator:
     """Approximate player trajectories using a small memoized state model.
 
     Clue text is unavailable during planning, so answer length is used as a stable
-    proxy for clue length. The model estimates an actual solve probability as
-    attempt probability multiplied by conditional correctness, then adjusts only
-    for acronym-like answers and currently revealed crossing letters.
+    proxy for clue length. Once an entry is selected, the model uses conditional
+    correctness rather than multiplying by historical attempt probability again.
+    It then adjusts only for acronym-like answers and revealed crossing letters.
     """
 
     def __init__(self, *, crossing_bonus: float = 0.12, acronym_penalty: float = 0.08):
@@ -124,9 +124,8 @@ def _solve_probability(
     crossing_bonus: float,
     acronym_penalty: float,
 ) -> float:
-    attempt = policy._estimate(features, persona, "attempt_rate")
     conditional_correct = policy._estimate(features, persona, "solve_rate")
-    probability = attempt * conditional_correct
+    probability = conditional_correct
     if features.answer_length <= 4:
         probability -= acronym_penalty
     if crossing_count:
