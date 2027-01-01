@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from .config import LLMConfig
 from .crossword import SolverConfig, build_crossword
@@ -29,12 +29,15 @@ class ExtractedCandidate(BaseModel):
     evidence_quote: str = Field(min_length=1)
 
 
-class CandidateBatchResponse(RootModel[list[ExtractedCandidate]]):
-    root: list[ExtractedCandidate] = Field(max_length=20)
+class CandidateBatchResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    @property
-    def candidates(self) -> list[ExtractedCandidate]:
-        return self.root
+    candidates: list[ExtractedCandidate] = Field(max_length=20)
+
+    def __init__(self, value=None, **data):
+        if value is not None:
+            data["candidates"] = value
+        super().__init__(**data)
 
 
 class ClueItem(BaseModel):
@@ -44,12 +47,15 @@ class ClueItem(BaseModel):
     clue: str = Field(min_length=3, max_length=180)
 
 
-class ClueBatchResponse(RootModel[list[ClueItem]]):
-    root: list[ClueItem] = Field(max_length=8)
+class ClueBatchResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    @property
-    def clues(self) -> list[ClueItem]:
-        return self.root
+    clues: list[ClueItem] = Field(max_length=8)
+
+    def __init__(self, value=None, **data):
+        if value is not None:
+            data["clues"] = value
+        super().__init__(**data)
 
 
 AnswerType = Literal["headline_term", "body_term"]
@@ -428,7 +434,7 @@ def _candidate_prompt(articles: Sequence[NewsArticle], remaining: int) -> str:
     ]
     payload = json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))
     return (
-        "Return JSON only as an array of objects; each object has article_id, "
+        "Return JSON only as an object with a candidates array; each item has article_id, "
         "answer, and evidence_quote. Extract at most "
         f"{max(0, min(8, remaining))} exact 3-9 letter terms from these records. "
         "Answers must occur in the supplied evidence after normalization. Do not invent "
@@ -447,7 +453,7 @@ def _clue_prompt(candidates: Sequence[CreatorCandidate], directness: str) -> str
     ]
     payload = json.dumps(items, ensure_ascii=False, separators=(",", ":"))
     return (
-        "Return JSON only as an array of objects; each object has candidate_id and "
+        "Return JSON only as an object with a clues array; each item has candidate_id and "
         f"clue. Write one concise {directness} clue for each item. Use only the evidence, "
         "never reveal or spell the answer, and preserve candidate_id. Items="
         f"{payload}"

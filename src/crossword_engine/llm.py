@@ -167,10 +167,10 @@ class LLMClient:
 
     def _call_once(self, prompt: str, response_model: type[ResponseT]) -> tuple[str, TokenUsage]:
         if self.config.provider == "groq":
-            return self._call_groq(prompt)
+            return self._call_groq(prompt, response_model)
         return self._call_gemini(prompt, response_model)
 
-    def _call_groq(self, prompt: str) -> tuple[str, TokenUsage]:
+    def _call_groq(self, prompt: str, response_model: type[ResponseT]) -> tuple[str, TokenUsage]:
         from groq import Groq
 
         if self._client is None:
@@ -179,16 +179,18 @@ class LLMClient:
                 timeout=self.config.timeout_seconds,
                 max_retries=0,
             )
-        response = self._client.chat.completions.create(
-            model=self.config.resolved_model,
-            messages=[
+        request = {
+            "model": self.config.resolved_model,
+            "messages": [
                 {"role": "system", "content": "Return only valid JSON."},
                 {"role": "user", "content": prompt},
             ],
-            temperature=self.config.temperature,
-            max_completion_tokens=self.config.max_output_tokens,
-            response_format={"type": "json_object"},
-        )
+            "temperature": self.config.temperature,
+            "max_completion_tokens": self.config.max_output_tokens,
+        }
+        if not getattr(response_model, "__pydantic_root_model__", False):
+            request["response_format"] = {"type": "json_object"}
+        response = self._client.chat.completions.create(**request)
         content = response.choices[0].message.content
         if not content:
             raise LLMStructuredOutputError("groq returned an empty response")
@@ -257,7 +259,11 @@ def _server_retry_delay(error: Exception) -> float | None:
                 return max(0.0, float(value))
         except (TypeError, ValueError):
             pass
-    match = re.search(r"retry(?: after| in)\s*[:=]?\s*(\d+(?:\.\d+)?)", str(error), re.I)
+    match = re.search(
+        r"(?:retry(?: after| in)|try again in)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        str(error),
+        re.I,
+    )
     return float(match.group(1)) if match else None
 
 

@@ -59,6 +59,22 @@ python -m crossword_engine demo --output artifacts/synthetic-demo
 
 `demo` uses only synthetic corpora and mocked players; its metrics must not be presented as real assignment results. Evaluation freezes both policies, reuses one extracted candidate pool per held-out date, never updates either policy, and runs the unchanged official checker against every complete submission.
 
+## Real PIB news ingestion
+
+`PibImporter` fetches only official `pib.gov.in` English release pages, validates the `Posted On` date against the requested corpus date, preserves the full release body, title, URL, publisher, attribution, and PIB copyright-policy metadata, and rejects non-PIB URLs, incomplete pages, and date mismatches. It supports both current and legacy PIB HTML layouts without adding a parser dependency.
+
+Example:
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/import_pib_corpus.py --date 2026-12-30 --output data/real/2026-12-30.json `
+  "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2357180&lang=1&reg=48"
+```
+
+The PIB policy permits free reproduction of material on the site without prior approval, requires accurate reproduction and prominent source acknowledgement, and excludes third-party material. The importer records PIB attribution and does not treat linked or embedded third-party material as corpus content.
+
+For the current deadline schedule, the PDF itself specifies relative requirements rather than calendar dates: five distinct training news days and three unseen final news days, including the day before submission. With submission due 3 January 2027, the working schedule is training 25–29 December, held-out 30 December, 1 January, and 2 January, and development 31 December. The 2 January corpus remains pending until releases are actually available.
+
 ## LLM smoke test
 
 Copy `.env.example` to `.env`, add local free-tier credentials, and run the opt-in smoke test:

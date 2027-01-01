@@ -83,6 +83,7 @@ from .news_cache import (
     load_corpus_json,
     save_corpus_json,
 )
+from .pib import PIB_LICENSE, PIB_PUBLISHER, PibFetchError, PibImporter
 from .player import (
     EvaluationOutcome,
     FixedPersonaPlayer,
@@ -176,6 +177,10 @@ __all__ = [
     "ExperimentSummary",
     "TrainingError",
     "TrainingRunner",
+    "PIB_LICENSE",
+    "PIB_PUBLISHER",
+    "PibFetchError",
+    "PibImporter",
     "AdaptiveLearner",
     "AdaptivePolicy",
     "PolicyStore",
