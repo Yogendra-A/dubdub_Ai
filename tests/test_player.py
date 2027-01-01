@@ -7,6 +7,7 @@ from crossword_engine.llm import (
     LLMQuotaExhaustedError,
     LLMResult,
     LLMStructuredOutputError,
+    LLMTextResult,
     TokenUsage,
 )
 from crossword_engine.models import SubmissionPuzzle
@@ -49,6 +50,22 @@ class FakeGuessLLM:
             model="gemini-3.5-flash-lite",
             latency_ms=2,
             usage=TokenUsage(prompt_tokens=10, completion_tokens=3, total_tokens=13),
+        )
+
+
+class FakeTextGuessLLM:
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.prompts: list[str] = []
+
+    def generate_text(self, prompt: str) -> LLMTextResult:
+        self.prompts.append(prompt)
+        return LLMTextResult(
+            text=self.text,
+            provider="gemini",
+            model="gemini-test",
+            latency_ms=2,
+            usage=TokenUsage(prompt_tokens=10, completion_tokens=1, total_tokens=11),
         )
 
 
@@ -171,6 +188,20 @@ def test_quota_failure_is_not_counted_as_a_wrong_guess(sample_puzzle) -> None:
 
     with pytest.raises(PlayerInfrastructureError, match="quota exhausted"):
         run_player(sample_puzzle, "sports_fan", QuotaLLM())
+
+
+def test_plain_text_invalid_guess_reports_sanitized_reason(sample_puzzle) -> None:
+    player = FixedPersonaPlayer(
+        PlayerConfig(max_malformed_retries=0), llm=FakeTextGuessLLM("MEDAL EXTRA")
+    )
+
+    with pytest.raises(PlayerInfrastructureError, match="multiple tokens"):
+        player.play(
+            build_public_view(sample_puzzle),
+            filter_articles_for_persona(make_articles(), "sports_fan"),
+            "sports_fan",
+            PrivateEvaluator(sample_puzzle),
+        )
 
 
 def test_telemetry_is_chronological_and_official_trace_compatible(sample_puzzle) -> None:

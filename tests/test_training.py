@@ -1,9 +1,10 @@
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from crossword_engine.demo import make_demo_runner
-from crossword_engine.training import ExperimentConfig
+from crossword_engine.training import DatasetManifest, ExperimentConfig
 
 
 def test_offline_demo_runs_exactly_five_rounds_and_three_held_out_dates(tmp_path):
@@ -35,3 +36,12 @@ def test_training_and_evaluation_dates_must_be_disjoint(tmp_path):
             evaluation_dates=(date(2026, 1, 1), date(2026, 2, 1), date(2026, 2, 2)),
             output_dir=tmp_path,
         )
+
+
+def test_persisted_manifest_has_correct_disjoint_schedule():
+    manifest = DatasetManifest.load(Path("config/dataset_manifest.json"))
+
+    assert manifest.development_date == date(2026, 12, 30)
+    assert manifest.training_dates == [date(2026, 12, day) for day in range(25, 30)]
+    assert manifest.heldout_dates == [date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2)]
+    assert len({manifest.development_date, *manifest.training_dates, *manifest.heldout_dates}) == 9

@@ -13,7 +13,12 @@ from crossword_engine.creator import (
     default_candidate_score,
 )
 from crossword_engine.crossword import SolverConfig
-from crossword_engine.learner import AdaptivePolicy
+from crossword_engine.learner import (
+    AdaptiveLearner,
+    AdaptivePolicy,
+    FeatureObservation,
+    RoundFeedback,
+)
 from crossword_engine.llm import LLMResult, TokenUsage
 from crossword_engine.news import DailyNewsCorpus, NewsArticle, content_digest
 
@@ -258,3 +263,66 @@ def test_adaptive_policy_changes_creator_clue_configuration() -> None:
     creator.create(corpus)
 
     assert "direct clue" in fake.prompts[-1]
+
+
+def test_production_creator_policy_changes_selection_and_clue_prompt() -> None:
+    corpus = make_corpus()
+    extracted, _ = make_creator(FakeLLM([extraction_response(corpus)])).extract_candidates(corpus)
+    alternate = [
+        item.model_copy(
+            deep=True,
+            update={
+                "candidate": item.candidate.model_copy(
+                    update={
+                        "candidate_id": f"alternate:{item.candidate_id}",
+                        "answer": answer,
+                    }
+                ),
+                "features": item.features.model_copy(
+                    update={"topic": "current_affairs", "source_article_id": "alternate"}
+                ),
+            },
+        )
+        for item, answer in zip(extracted, ALTERNATE_ANSWERS, strict=True)
+    ]
+    pool = extracted + alternate
+    observations = [
+        FeatureObservation(
+            candidate_id=item.candidate_id,
+            persona=persona,
+            topic=item.features.topic,
+            headline_visibility=True,
+            answer_length=item.features.answer_length,
+            clue_directness="moderate",
+            attempted=item.features.topic == "current_affairs",
+            solved=item.features.topic == "current_affairs",
+        )
+        for persona in ("sports_fan", "entertainment_fan", "current_affairs_fan")
+        for item in pool
+    ]
+    learned_policy, _ = AdaptiveLearner().update(
+        AdaptivePolicy.initial(),
+        RoundFeedback(
+            round_id="integration",
+            news_date=corpus.news_date,
+            persona_solved={"sports_fan": 5, "entertainment_fan": 5, "current_affairs_fan": 5},
+            gave_up={"sports_fan": 0, "entertainment_fan": 0, "current_affairs_fan": 0},
+            observations=observations,
+        ),
+    )
+    baseline_creator = make_creator(FakeLLM([]))
+    learned_llm = FakeLLM([])
+    learned_creator = make_creator(learned_llm)
+    baseline = baseline_creator._select_crossword(pool, corpus.news_date, "baseline")[0]
+    learned_creator.adaptive_policy = learned_policy.model_copy(
+        update={"clue_directness": "direct"}
+    )
+    selected = learned_creator._select_crossword(pool, corpus.news_date, "learned")[0]
+
+    assert {item.candidate.answer for item in baseline} != {
+        item.candidate.answer for item in selected
+    }
+    clue_llm = FakeLLM([clue_response([item.candidate_id for item in selected])])
+    learned_creator.llm = clue_llm
+    learned_creator.generate_clues(selected)
+    assert "direct clue" in clue_llm.prompts[0]

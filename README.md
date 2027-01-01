@@ -73,7 +73,7 @@ python scripts/import_pib_corpus.py --date 2026-12-30 --output data/real/2026-12
 
 The PIB policy permits free reproduction of material on the site without prior approval, requires accurate reproduction and prominent source acknowledgement, and excludes third-party material. The importer records PIB attribution and does not treat linked or embedded third-party material as corpus content.
 
-For the current deadline schedule, the PDF itself specifies relative requirements rather than calendar dates: five distinct training news days and three unseen final news days, including the day before submission. With submission due 3 January 2027, the working schedule is training 25–29 December, held-out 30 December, 1 January, and 2 January, and development 31 December. The 2 January corpus remains pending until releases are actually available.
+For the current deadline schedule, the PDF itself specifies relative requirements rather than calendar dates: five distinct training news days and three unseen final news days, including the day before submission. With submission due 3 January 2027, the persisted working manifest uses development on 30 December, training on 25–29 December, and held-out evaluation on 31 December, 1 January, and 2 January. The development corpus is not an evaluation corpus, and held-out article bodies must remain unavailable until evaluation. The listed corpora remain pending until releases are actually retrieved and verified.
 
 ## LLM smoke test
 

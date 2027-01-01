@@ -6,7 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
-from crossword_engine.creator import Creator, CreatorConfig
+from crossword_engine.creator import Creator, CreatorConfig, CreatorError
+from crossword_engine.llm import LLMError
 from crossword_engine.models import SubmissionPuzzle
 from crossword_engine.news import filter_articles_for_persona
 from crossword_engine.news_cache import load_corpus_json
@@ -37,7 +38,24 @@ def main() -> int:
         solver_config=creator_config.solver_config,
     )
     creator = Creator(config=creator_config)
-    result = creator.create(corpus, puzzle_id="development-1")
+    try:
+        result = creator.create(corpus, puzzle_id="development-1")
+    except (CreatorError, LLMError) as error:
+        print(f"creator infrastructure failure: {error}")
+        return 2
+    checkpoint = args.output.with_suffix(".creator.json")
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    checkpoint.write_text(
+        json.dumps(
+            {
+                "private_puzzle": result.private_puzzle.model_dump(mode="json"),
+                "public_puzzle": result.public_puzzle.model_dump(mode="json"),
+                "diagnostics": result.diagnostics.model_dump(mode="json"),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     player_model = args.player_model or (
         "gemini-3.5-flash-lite" if args.player_provider == "gemini" else "openai/gpt-oss-20b"
     )

@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 from typing import Protocol
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .creator import Creator, CreatorCandidate, CreatorDiagnostics, CreatorResult
 from .learner import (
@@ -57,6 +57,7 @@ class ExperimentConfig:
     training_dates: tuple[date, ...]
     evaluation_dates: tuple[date, ...]
     output_dir: Path
+    development_date: date | None = None
 
     def __post_init__(self) -> None:
         if len(self.training_dates) != 5:
@@ -65,6 +66,35 @@ class ExperimentConfig:
             raise ValueError("exactly three evaluation dates are required")
         if set(self.training_dates) & set(self.evaluation_dates):
             raise ValueError("training and evaluation dates must be disjoint")
+        all_dates = set(self.training_dates) | set(self.evaluation_dates)
+        if self.development_date in all_dates:
+            raise ValueError("development date must be disjoint from training and evaluation dates")
+
+
+class DatasetManifest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    development_date: date
+    training_dates: list[date] = Field(min_length=5, max_length=5)
+    heldout_dates: list[date] = Field(min_length=3, max_length=3)
+    pending_dates: list[date] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_separation(self) -> DatasetManifest:
+        groups = [self.training_dates, self.heldout_dates, [self.development_date]]
+        flattened = [item for group in groups for item in group]
+        if len(flattened) != len(set(flattened)):
+            raise ValueError("development, training and held-out dates must be disjoint")
+        return self
+
+    @classmethod
+    def load(cls, path: Path) -> DatasetManifest:
+        return cls.model_validate_json(path.read_text(encoding="utf-8"))
+
+    def experiment_config(self, output_dir: Path) -> ExperimentConfig:
+        return ExperimentConfig(
+            tuple(self.training_dates), tuple(self.heldout_dates), output_dir, self.development_date
+        )
 
 
 class ExperimentSummary(BaseModel):

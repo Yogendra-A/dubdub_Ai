@@ -92,6 +92,17 @@ class LLMResult[ResponseT: BaseModel]:
     retry_count: int = 0
 
 
+@dataclass(frozen=True)
+class LLMTextResult:
+    text: str
+    provider: Provider
+    model: str
+    latency_ms: int
+    usage: TokenUsage
+    request_count: int = 1
+    retry_count: int = 0
+
+
 class LLMClient:
     """Call one explicitly configured provider without automatic failover."""
 
@@ -165,12 +176,61 @@ class LLMClient:
                 time.sleep(self.config.backoff_seconds * (2**attempt))
         raise LLMError(f"{self.config.provider} request failed") from last_error
 
-    def _call_once(self, prompt: str, response_model: type[ResponseT]) -> tuple[str, TokenUsage]:
+    def generate_text(self, prompt: str) -> LLMTextResult:
+        """Generate bounded plain text without provider JSON-schema enforcement."""
+        if not prompt.strip():
+            raise ValueError("prompt must not be empty")
+        if not self._api_key:
+            raise MissingCredentialError(f"missing credential for {self.config.provider}")
+        started = time.perf_counter()
+        last_error: Exception | None = None
+        for attempt in range(self.config.max_retries + 1):
+            try:
+                self._rate_limiter.wait()
+                text, usage = self._call_once(prompt, None)
+                return LLMTextResult(
+                    text=text,
+                    provider=self.config.provider,
+                    model=self.config.resolved_model,
+                    latency_ms=round((time.perf_counter() - started) * 1000),
+                    usage=usage,
+                    request_count=attempt + 1,
+                    retry_count=attempt,
+                )
+            except Exception as error:
+                last_error = error
+                status = _status_code(error)
+                if status == 429:
+                    if _is_daily_quota(error):
+                        raise LLMQuotaExhaustedError(
+                            f"{self.config.provider} daily quota exhausted"
+                        ) from error
+                    if attempt >= self.config.max_retries:
+                        raise LLMTemporaryRateLimitError(
+                            f"{self.config.provider} quota or rate limit exhausted"
+                        ) from error
+                    delay = _server_retry_delay(error)
+                    time.sleep(
+                        delay if delay is not None else self.config.backoff_seconds * (2**attempt)
+                    )
+                    continue
+                if not _retryable(error) or attempt >= self.config.max_retries:
+                    raise LLMError(
+                        f"{self.config.provider} request failed ({_error_category(error)})"
+                    ) from error
+                time.sleep(self.config.backoff_seconds * (2**attempt))
+        raise LLMError(f"{self.config.provider} request failed") from last_error
+
+    def _call_once(
+        self, prompt: str, response_model: type[ResponseT] | None
+    ) -> tuple[str, TokenUsage]:
         if self.config.provider == "groq":
             return self._call_groq(prompt, response_model)
         return self._call_gemini(prompt, response_model)
 
-    def _call_groq(self, prompt: str, response_model: type[ResponseT]) -> tuple[str, TokenUsage]:
+    def _call_groq(
+        self, prompt: str, response_model: type[ResponseT] | None
+    ) -> tuple[str, TokenUsage]:
         from groq import Groq
 
         if self._client is None:
@@ -182,13 +242,20 @@ class LLMClient:
         request = {
             "model": self.config.resolved_model,
             "messages": [
-                {"role": "system", "content": "Return only valid JSON."},
+                {
+                    "role": "system",
+                    "content": "Return only valid JSON."
+                    if response_model is not None
+                    else "Return only the requested plain-text answer.",
+                },
                 {"role": "user", "content": prompt},
             ],
             "temperature": self.config.temperature,
             "max_completion_tokens": self.config.max_output_tokens,
         }
-        if not getattr(response_model, "__pydantic_root_model__", False):
+        if response_model is not None and not getattr(
+            response_model, "__pydantic_root_model__", False
+        ):
             request["response_format"] = {"type": "json_object"}
         response = self._client.chat.completions.create(**request)
         content = response.choices[0].message.content
@@ -202,7 +269,9 @@ class LLMClient:
             total_tokens=getattr(usage, "total_tokens", None),
         )
 
-    def _call_gemini(self, prompt: str, response_model: type[ResponseT]) -> tuple[str, TokenUsage]:
+    def _call_gemini(
+        self, prompt: str, response_model: type[ResponseT] | None
+    ) -> tuple[str, TokenUsage]:
         from google import genai
         from google.genai import types
 
@@ -214,14 +283,16 @@ class LLMClient:
                     retry_options=types.HttpRetryOptions(attempts=1),
                 ),
             )
+        config = {"temperature": self.config.temperature}
+        if response_model is not None:
+            config.update(
+                response_mime_type="application/json",
+                response_json_schema=response_model.model_json_schema(),
+            )
         response = self._client.models.generate_content(
             model=self.config.resolved_model,
             contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=self.config.temperature,
-                response_mime_type="application/json",
-                response_json_schema=response_model.model_json_schema(),
-            ),
+            config=types.GenerateContentConfig(**config),
         )
         content = response.text
         if not content:

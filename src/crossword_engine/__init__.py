@@ -46,6 +46,7 @@ from .llm import (
     LLMResult,
     LLMStructuredOutputError,
     LLMTemporaryRateLimitError,
+    LLMTextResult,
     MissingCredentialError,
     RequestRateLimiter,
     TokenUsage,
@@ -96,7 +97,13 @@ from .player import (
     PrivateEvaluator,
 )
 from .public_view import build_public_view, reveal_entry
-from .training import ExperimentConfig, ExperimentSummary, TrainingError, TrainingRunner
+from .training import (
+    DatasetManifest,
+    ExperimentConfig,
+    ExperimentSummary,
+    TrainingError,
+    TrainingRunner,
+)
 from .validation import StructuralValidationError, validate_puzzle_structure
 
 __all__ = [
@@ -155,6 +162,7 @@ __all__ = [
     "LLMQuotaExhaustedError",
     "LLMResult",
     "LLMStructuredOutputError",
+    "LLMTextResult",
     "LLMTemporaryRateLimitError",
     "load_corpus_json",
     "clue_is_grounded",
@@ -177,6 +185,7 @@ __all__ = [
     "ExperimentSummary",
     "TrainingError",
     "TrainingRunner",
+    "DatasetManifest",
     "PIB_LICENSE",
     "PIB_PUBLISHER",
     "PibFetchError",

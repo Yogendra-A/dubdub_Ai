@@ -38,6 +38,7 @@ class PlayerConfig(BaseModel):
     timeout_seconds: float = Field(default=30.0, gt=0.0, le=300.0)
     max_retries: int = Field(default=1, ge=0, le=5)
     max_output_tokens: int = Field(default=64, ge=1, le=512)
+    max_malformed_retries: int = Field(default=1, ge=0, le=2)
     max_evidence_articles: int = Field(default=2, ge=0, le=5)
     max_evidence_chars: int = Field(default=500, ge=100, le=2000)
 
@@ -270,16 +271,37 @@ class FixedPersonaPlayer:
             for article in articles
         ]
         prompt = (
-            'Return JSON only as {"guess":"WORD"}. No explanation. '
-            f"The guess must contain exactly {length} letters. Entry={entry_id}; "
-            f"clue={clue}; pattern={pattern}; authorized evidence={evidence}"
+            "Return exactly one uppercase English word and nothing else. "
+            f"It must contain exactly {length} letters and match known crossing letters. "
+            f"Entry={entry_id}; pattern={pattern}; clue={clue}; authorized evidence={evidence}"
         )
         try:
-            return self.llm.generate(prompt, GuessResponse)
+            if not hasattr(self.llm, "generate_text"):
+                return self.llm.generate(prompt, GuessResponse)
+            last_error: PlayerInfrastructureError | None = None
+            for _ in range(self.config.max_malformed_retries + 1):
+                result = self.llm.generate_text(prompt)
+                guess, reason = _normalize_plain_guess(result.text, length, pattern)
+                if guess is not None:
+                    return LLMResult(
+                        data=GuessResponse(guess=guess),
+                        provider=result.provider,
+                        model=result.model,
+                        latency_ms=result.latency_ms,
+                        usage=result.usage,
+                        request_count=result.request_count,
+                        retry_count=result.retry_count,
+                    )
+                last_error = PlayerInfrastructureError(
+                    f"player model returned an invalid guess format: {reason}"
+                )
+            raise last_error or PlayerInfrastructureError(
+                "player model returned an invalid guess format"
+            )
         except (LLMQuotaExhaustedError, LLMTemporaryRateLimitError) as error:
             raise PlayerInfrastructureError("player model free quota exhausted") from error
         except LLMError as error:
-            raise PlayerInfrastructureError("player model request failed") from error
+            raise PlayerInfrastructureError(f"player model request failed: {error}") from error
 
     def _llm_config(self):
         from .config import LLMConfig
@@ -333,6 +355,20 @@ def _normalize_guess(value: str, length: int) -> str:
     if len(guess) != length:
         raise PlayerInfrastructureError("player model returned an invalid guess format")
     return guess
+
+
+def _normalize_plain_guess(value: str, length: int, pattern: str) -> tuple[str | None, str]:
+    words = re.findall(r"[A-Za-z]+", value.strip())
+    if not words:
+        return None, "empty response"
+    if len(words) != 1:
+        return None, "multiple tokens"
+    guess = words[0].upper()
+    if len(guess) != length:
+        return None, "wrong length"
+    if any(known != "." and known != guess[index] for index, known in enumerate(pattern)):
+        return None, "crossing mismatch"
+    return guess, "ok"
 
 
 def _token_report(telemetry: Sequence[GuessTelemetry]) -> PlayerTokenReport:

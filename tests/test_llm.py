@@ -55,6 +55,53 @@ def test_valid_structured_response_is_pydantic_validated(monkeypatch) -> None:
     assert result.usage.total_tokens == 9
 
 
+def test_plain_text_generation_skips_json_schema(monkeypatch) -> None:
+    client = make_client()
+    monkeypatch.setattr(
+        client,
+        "_call_once",
+        lambda prompt, response_model: (
+            "ORBIT\n",
+            TokenUsage(prompt_tokens=3, completion_tokens=1),
+        ),
+    )
+
+    result = client.generate_text("Return one word")
+
+    assert result.text == "ORBIT\n"
+    assert result.usage.prompt_tokens == 3
+
+
+def test_groq_plain_text_request_omits_json_response_format(monkeypatch) -> None:
+    client = make_client()
+    captured = {}
+
+    class Message:
+        content = "ORBIT"
+
+    class Choice:
+        message = Message()
+
+    class Usage:
+        prompt_tokens = 3
+        completion_tokens = 1
+        reasoning_tokens = None
+        total_tokens = 4
+
+    class Completions:
+        def create(self, **request):
+            captured.update(request)
+            return type("Response", (), {"choices": [Choice()], "usage": Usage()})()
+
+    client._client = type(
+        "Client", (), {"chat": type("Chat", (), {"completions": Completions()})()}
+    )()
+    text, _ = client._call_groq("Return one word", None)
+
+    assert text == "ORBIT"
+    assert "response_format" not in captured
+
+
 @pytest.mark.parametrize("payload", ["not json", '{"answer":"ORBIT"}'])
 def test_malformed_or_invalid_structured_response_fails(monkeypatch, payload: str) -> None:
     client = make_client()
