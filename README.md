@@ -116,6 +116,8 @@ The player receives only the masked public puzzle and persona-filtered article v
 
 For a zero-token diagnostic, `scripts/run_real_development.py --player-provider retrieval` uses only public clues, crossing letters, and words independently extracted from persona-authorized article views. It does not read creator candidates or private answers. This is an optional reproducible baseline; the LLM player remains the intended configurable player.
 
+The frozen pre-training configuration is recorded in `config/experiment_config.v1.json`. The retrieval player is stateless and fixed by that configuration; the training runner creates a fresh player with the same settings for every persona and round.
+
 ## Crossword solver demonstration
 
 The solver accepts a pool of `CandidateAnswer` objects and searches for exactly eight connected entries in a 9x9 grid. It uses depth-first backtracking, matching crossing letters and rejecting collinear overlap, conflicting letters, and unintended adjacent runs. Search order is deterministic; the optional `candidate_score` callback is reserved for future creator-policy ranking.

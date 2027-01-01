@@ -396,28 +396,69 @@ def _entry_pattern(public: PublicPuzzle, entry) -> str:
 
 
 def _retrieval_guess(entry, public: PublicPuzzle, articles: Sequence[PlayerArticle]) -> str:
+    ranked = _retrieval_ranked_candidates(entry, public, articles)
+    return ranked[0][0] if ranked else ""
+
+
+def _retrieval_ranked_candidates(
+    entry, public: PublicPuzzle, articles: Sequence[PlayerArticle]
+) -> list[tuple[str, float]]:
     pattern = _entry_pattern(public, entry)
-    clue_tokens = set(re.findall(r"[A-Za-z]{3,}", entry.clue.casefold()))
-    candidates: dict[str, tuple[int, int]] = {}
+    clue_tokens = _retrieval_tokens(entry.clue)
+    candidates: dict[str, float] = {}
     for article in articles:
-        text = f"{article.title} {article.body or ''}"
-        tokens = re.findall(r"[A-Za-z]{3,}", text.upper())
-        words = set(tokens)
-        words.update(tokens[index] + tokens[index + 1] for index in range(len(tokens) - 1))
-        article_text = text.casefold()
-        relevance = sum(token in article_text for token in clue_tokens)
-        for word in words:
-            if len(word) != entry.length or any(
-                known != "." and known != word[index] for index, known in enumerate(pattern)
-            ):
-                continue
-            candidates[word] = (
-                candidates.get(word, (0, 0))[0] + int(word.casefold() in article_text),
-                max(candidates.get(word, (0, 0))[1], relevance),
+        for sentence, is_headline in _retrieval_sentences(article):
+            tokens = re.findall(r"[A-Za-z]{3,}", sentence.upper())
+            words = set(tokens)
+            source_tokens = re.findall(r"[A-Za-z]{3,}", sentence)
+            words.update(
+                source_tokens[index].upper() + source_tokens[index + 1].upper()
+                for index in range(len(source_tokens) - 1)
+                if source_tokens[index].istitle() and source_tokens[index + 1].istitle()
             )
-    if not candidates:
-        return ""
-    return max(candidates, key=lambda word: (*candidates[word], word))
+            relevance = len(clue_tokens & _retrieval_tokens(sentence))
+            for word in words:
+                if len(word) != entry.length or any(
+                    known != "." and known != word[index] for index, known in enumerate(pattern)
+                ):
+                    continue
+                score = 4.0 * relevance + (3.0 if is_headline else 0.0) + min(1.5, len(word) * 0.15)
+                candidates[word] = max(candidates.get(word, float("-inf")), score)
+    return sorted(candidates.items(), key=lambda item: (-item[1], item[0]))
+
+
+def _retrieval_sentences(article: PlayerArticle) -> list[tuple[str, bool]]:
+    sentences = [(article.title, True)]
+    if article.body:
+        sentences.extend((part, False) for part in re.split(r"(?<=[.!?])\s+", article.body))
+    return [(sentence, is_headline) for sentence, is_headline in sentences if sentence.strip()]
+
+
+def _retrieval_tokens(value: str) -> set[str]:
+    stopwords = {
+        "about",
+        "after",
+        "also",
+        "been",
+        "from",
+        "into",
+        "more",
+        "that",
+        "than",
+        "their",
+        "these",
+        "this",
+        "through",
+        "under",
+        "were",
+        "where",
+        "with",
+    }
+    return {
+        token.casefold()
+        for token in re.findall(r"[A-Za-z]{3,}", value)
+        if token.casefold() not in stopwords
+    }
 
 
 def _retrieve_articles(

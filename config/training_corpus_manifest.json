@@ -1,0 +1,41 @@
+{
+  "source": "pib.gov.in",
+  "corpora": [
+    {
+      "date": "2026-11-24",
+      "article_count": 4,
+      "topics": {"sports": 0, "entertainment": 3, "current_affairs": 1},
+      "publication_dates_verified": true,
+      "cache": "data/real/2026-11-24.json"
+    },
+    {
+      "date": "2026-11-25",
+      "article_count": 4,
+      "topics": {"sports": 0, "entertainment": 3, "current_affairs": 1},
+      "publication_dates_verified": true,
+      "cache": "data/real/2026-11-25.json"
+    },
+    {
+      "date": "2026-11-26",
+      "article_count": 3,
+      "topics": {"sports": 1, "entertainment": 1, "current_affairs": 1},
+      "publication_dates_verified": true,
+      "cache": "data/real/2026-11-26.json"
+    },
+    {
+      "date": "2026-11-28",
+      "article_count": 4,
+      "topics": {"sports": 1, "entertainment": 3, "current_affairs": 0},
+      "publication_dates_verified": true,
+      "cache": "data/real/2026-11-28.json"
+    },
+    {
+      "date": "2026-11-29",
+      "article_count": 4,
+      "topics": {"sports": 2, "entertainment": 0, "current_affairs": 2},
+      "publication_dates_verified": true,
+      "cache": "data/real/2026-11-29.json"
+    }
+  ],
+  "note": "Development dates 2026-11-27 and 2026-12-30 and held-out dates are excluded. Full article bodies remain in ignored local caches."
+}

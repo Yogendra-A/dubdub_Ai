@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "player": {
+    "implementation": "deterministic_retrieval_v2",
+    "provider": "none",
+    "temperature": 0.0,
+    "persona_definitions": {
+      "sports_fan": "full sports articles; headlines for everything else",
+      "entertainment_fan": "full film, music and celebrity articles; headlines for everything else",
+      "current_affairs_fan": "full politics, business and technology articles; headlines for everything else"
+    },
+    "miss_limits": {
+      "sports_fan": 3,
+      "entertainment_fan": 4,
+      "current_affairs_fan": 6
+    },
+    "retrieval": {
+      "sentence_level": true,
+      "minimum_token_length": 3,
+      "stopword_removal": true,
+      "titlecase_phrase_normalization": true,
+      "headline_bonus": 3.0,
+      "clue_overlap_weight": 4.0,
+      "length_bonus_cap": 1.5,
+      "tie_break": "score_desc_then_lexical_asc"
+    },
+    "entry_selection": "most_revealed_then_shortest_clue_then_id"
+  },
+  "creator": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "initial_policy": {
+      "global_difficulty": 0.5,
+      "clue_directness": "moderate",
+      "learning_rate": 0.2,
+      "step_size": 0.05,
+      "feature_prior": 0.5
+    },
+    "learning": {
+      "ema": "0.8 * old + 0.2 * outcome",
+      "training_rounds": 5,
+      "heldout_dates": 3,
+      "updates_during_heldout": false
+    },
+    "generation": {
+      "grid_size": 9,
+      "word_count": 8,
+      "extraction_batch_size": 2,
+      "max_candidates": 40,
+      "clue_directness": "moderate",
+      "max_clue_retries": 2,
+      "solver_max_nodes": 100000,
+      "solver_max_seconds": 10.0
+    }
+  },
+  "dates": {
+    "development": ["2026-11-27", "2026-12-30"],
+    "training": [
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-28",
+      "2026-11-29"
+    ],
+    "heldout": ["2026-12-31", "2027-01-01", "2027-01-02"]
+  },
+  "fingerprint": "a12a49c0925146de71e595a9d7bc617aaeab5e5ace512b15e7721ea29c86561a"
+}

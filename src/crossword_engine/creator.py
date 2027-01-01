@@ -72,6 +72,17 @@ _GENERIC_CANDIDATES = {
     "story",
     "synthetic",
 }
+_LOW_INFORMATION_TERMS = {
+    "country",
+    "event",
+    "government",
+    "indian",
+    "minister",
+    "nation",
+    "people",
+    "state",
+    "world",
+}
 _GENERIC_CLUE_PHRASES = ("headline report", "news report", "story about")
 
 
@@ -330,6 +341,7 @@ class Creator:
             config=self.config.solver_config,
             candidate_score=lambda candidate: (
                 self.candidate_scorer(by_id[candidate.candidate_id])
+                + 0.01 * _quality_adjustment(by_id[candidate.candidate_id], candidates)
                 + (
                     self.adaptive_policy.score_candidate(by_id[candidate.candidate_id].features)
                     if self.adaptive_policy is not None
@@ -357,6 +369,28 @@ def default_candidate_score(candidate: CreatorCandidate) -> float:
 
     length_bonus = 0.2 if candidate.features.answer_length in {4, 5, 6} else 0.0
     return float(candidate.features.headline_visibility) + length_bonus
+
+
+def _quality_adjustment(candidate: CreatorCandidate, pool: Sequence[CreatorCandidate]) -> float:
+    """Apply soft, non-adaptive preferences for informative and diverse entries."""
+
+    answer = candidate.candidate.answer.casefold()
+    score = -0.08 if answer in _LOW_INFORMATION_TERMS else 0.0
+    if len(candidate.candidate.answer) <= 4:
+        score -= 0.02
+    for other in pool:
+        if other.candidate_id == candidate.candidate_id:
+            continue
+        other_answer = other.candidate.answer.casefold()
+        if len(answer) >= 4 and (answer in other_answer or other_answer in answer):
+            score -= 0.06
+    source_count = sum(
+        item.features.source_article_id == candidate.features.source_article_id for item in pool
+    )
+    topic_count = sum(item.features.topic == candidate.features.topic for item in pool)
+    score -= 0.01 * max(0, source_count - 2)
+    score -= 0.005 * max(0, topic_count - 3)
+    return score
 
 
 def normalize_answer(value: str) -> str:
@@ -455,6 +489,7 @@ def _clue_prompt(candidates: Sequence[CreatorCandidate], directness: str) -> str
     return (
         "Return JSON only as an object with a clues array; each item has candidate_id and "
         f"clue. Write one concise {directness} clue for each item. Use only the evidence, "
+        "make each clue natural and specific to the reported event, avoid generic wording, "
         "never reveal or spell the answer, and preserve candidate_id. Items="
         f"{payload}"
     )

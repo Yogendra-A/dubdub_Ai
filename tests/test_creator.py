@@ -301,7 +301,7 @@ def test_production_creator_policy_changes_selection_and_clue_prompt() -> None:
         for item in pool
     ]
     learned_policy, _ = AdaptiveLearner().update(
-        AdaptivePolicy.initial(),
+        AdaptivePolicy.initial(learning_rate=1.0),
         RoundFeedback(
             round_id="integration",
             news_date=corpus.news_date,
