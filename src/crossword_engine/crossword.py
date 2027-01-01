@@ -58,6 +58,13 @@ class SolverResult:
     stats: SolverStats
 
 
+@dataclass(frozen=True)
+class LayoutCollectionResult:
+    layouts: tuple[SolverResult, ...]
+    stats: SolverStats
+    search_exhausted: bool
+
+
 class CandidatePoolError(ValueError):
     """Raised before search when the candidate pool violates basic invariants."""
 
@@ -407,3 +414,134 @@ def build_crossword(
         news_date=news_date,
     )
     return SolverResult(puzzle=puzzle, placements=solved_placements, stats=stats)
+
+
+def build_crossword_layouts(
+    candidates: list[CandidateAnswer],
+    *,
+    puzzle_id: str = "solver-demo",
+    news_date: date = date(2000, 1, 1),
+    config: SolverConfig | None = None,
+    seed: int | None = None,
+    candidate_score: CandidateRanker | None = None,
+    max_layouts: int = 10,
+) -> LayoutCollectionResult:
+    """Enumerate bounded, distinct layouts without changing the V1 search path."""
+
+    del seed
+    if max_layouts < 1:
+        raise ValueError("max_layouts must be at least one")
+    _prepare_candidates(candidates)
+    config = config or SolverConfig()
+    scores = {
+        candidate.candidate_id: candidate_score(candidate) if candidate_score else 0.0
+        for candidate in candidates
+    }
+    ordered_candidates = sorted(
+        candidates,
+        key=lambda candidate: (
+            -scores[candidate.candidate_id],
+            -len(candidate.answer),
+            candidate.candidate_id,
+        ),
+    )
+    candidates_by_id = {candidate.candidate_id: candidate for candidate in ordered_candidates}
+    stats = SolverStats()
+    started = monotonic()
+    hit_budget = False
+    layouts: list[SolverResult] = []
+    signatures: set[tuple[str, ...]] = set()
+
+    def budget_exhausted() -> bool:
+        return stats.nodes_explored >= config.max_nodes or (
+            config.max_seconds is not None and monotonic() - started >= config.max_seconds
+        )
+
+    def search(
+        grid: Grid,
+        selected_ids: frozenset[str],
+        placements: tuple[CandidatePlacement, ...],
+    ) -> None:
+        nonlocal hit_budget
+        stats.nodes_explored += 1
+        stats.max_depth = max(stats.max_depth, len(placements))
+        if budget_exhausted():
+            hit_budget = True
+            return
+        if len(layouts) >= max_layouts:
+            return
+        if len(placements) == 8:
+            puzzle = _build_private_puzzle(
+                grid,
+                placements,
+                candidates_by_id,
+                puzzle_id=puzzle_id,
+                news_date=news_date,
+            )
+            signature = tuple(puzzle.grid)
+            if signature not in signatures:
+                signatures.add(signature)
+                layouts.append(SolverResult(puzzle=puzzle, placements=placements, stats=stats))
+            return
+
+        require_crossing = bool(placements)
+        options: list[tuple[CandidateAnswer, list[CandidatePlacement]]] = []
+        for candidate in ordered_candidates:
+            if candidate.candidate_id in selected_ids:
+                continue
+            legal = generate_legal_placements(grid, candidate, require_crossing=require_crossing)
+            if legal:
+                ranked = _rank_placements(legal)
+                if not placements:
+                    ranked = sorted(
+                        ranked,
+                        key=lambda placement: (
+                            -placement.overlap_count,
+                            placement.row,
+                            placement.col,
+                            0 if placement.direction == "down" else 1,
+                        ),
+                    )[: config.initial_placement_limit]
+                options.append((candidate, ranked))
+        if not placements:
+            options.sort(
+                key=lambda item: (
+                    -scores[item[0].candidate_id],
+                    -len(item[0].answer),
+                    item[0].candidate_id,
+                )
+            )
+        else:
+            options.sort(
+                key=lambda item: (
+                    -scores[item[0].candidate_id],
+                    -max(placement.overlap_count for placement in item[1]),
+                    len(item[1]),
+                    item[0].candidate_id,
+                )
+            )
+        for candidate, legal_placements in options:
+            for placement in legal_placements:
+                stats.placements_tried += 1
+                search(
+                    _apply_placement(grid, placement),
+                    selected_ids | {candidate.candidate_id},
+                    placements + (placement,),
+                )
+                stats.backtracks += 1
+                if hit_budget or len(layouts) >= max_layouts:
+                    return
+
+    search(empty_grid(), frozenset(), tuple())
+    stats.elapsed_seconds = monotonic() - started
+    if not layouts:
+        reason: Literal["budget_exhausted", "impossible_candidate_pool"] = (
+            "budget_exhausted" if hit_budget else "impossible_candidate_pool"
+        )
+        raise CrosswordSearchError(
+            reason,
+            stats,
+            f"searched {stats.nodes_explored} nodes for eight connected entries; "
+            f"placements tried={stats.placements_tried}",
+        )
+    return LayoutCollectionResult(layouts=tuple(layouts), stats=stats, search_exhausted=hit_budget)

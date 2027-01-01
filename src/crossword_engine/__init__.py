@@ -24,6 +24,7 @@ from .crossword import (
     SolverResult,
     SolverStats,
     build_crossword,
+    build_crossword_layouts,
     empty_grid,
     generate_legal_placements,
     is_legal_placement,
@@ -98,6 +99,7 @@ from .player import (
     PrivateEvaluator,
 )
 from .public_view import build_public_view, reveal_entry
+from .sequential import SequentialDifficultyEstimator, SequentialEstimate
 from .training import (
     DatasetManifest,
     ExperimentConfig,
@@ -110,6 +112,7 @@ from .validation import StructuralValidationError, validate_puzzle_structure
 __all__ = [
     "Attempt",
     "build_crossword",
+    "build_crossword_layouts",
     "CandidateAnswer",
     "CandidatePlacement",
     "CandidateBatchResponse",
@@ -135,6 +138,8 @@ __all__ = [
     "SolverConfig",
     "SolverResult",
     "SolverStats",
+    "SequentialDifficultyEstimator",
+    "SequentialEstimate",
     "StructuralValidationError",
     "SubmissionPuzzle",
     "WordObservation",

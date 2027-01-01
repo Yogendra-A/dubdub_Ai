@@ -152,6 +152,12 @@ python scripts/benchmark_solver.py
 
 The benchmark uses synthetic candidates only. Its results are algorithm diagnostics, not news or assignment evaluation results.
 
+## Experimental sequential-difficulty creator
+
+The V1 creator remains the default. On the `experiment/sequential-difficulty` branch, `CreatorConfig(experimental_sequential_planning=True)` enumerates a bounded set of locally valid layouts, estimates each persona's sequential score distribution with a memoized `(solved mask, attempted mask, consecutive misses)` model, and selects the layout with the lowest mean expected calibration loss. It uses learned word-level statistics, crossing exposure, answer length and acronym-like penalties; clue text and actual gameplay are not used during planning. Only the selected layout receives clues during a later creator call.
+
+This is an offline approximation: clue length is unavailable during planning, retrieval ranking is not modeled exactly, and the estimate must not be presented as measured gameplay. The layout limit is configurable with `CreatorConfig(layout_limit=10)`. No additional LLM calls are made while planning.
+
 ## News-provider decision
 
 Guardian API and Guardian RSS integration are blocked pending explicit permission for AI-related use, automated extraction, content generation, and data mining under the Guardian Open Platform terms. No Guardian credentials were created or used.

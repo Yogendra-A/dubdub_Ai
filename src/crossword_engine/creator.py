@@ -13,11 +13,13 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from .config import LLMConfig
-from .crossword import SolverConfig, build_crossword
+from .crossword import SolverConfig, build_crossword, build_crossword_layouts
+from .learner import AdaptivePolicy
 from .llm import LLMClient, LLMResult
 from .models import CandidateAnswer, PrivatePuzzle, PublicPuzzle, SourceMetadata, Topic
 from .news import DailyNewsCorpus, NewsArticle
 from .public_view import build_public_view
+from .sequential import SequentialDifficultyEstimator
 from .validation import validate_puzzle_structure
 
 
@@ -170,6 +172,8 @@ class CreatorConfig:
     max_candidates: int = 50
     clue_directness: str = "moderate"
     max_clue_retries: int = 2
+    experimental_sequential_planning: bool = False
+    layout_limit: int = 10
     solver_config: SolverConfig = field(
         default_factory=lambda: SolverConfig(max_nodes=100_000, max_seconds=10.0)
     )
@@ -179,6 +183,8 @@ class CreatorConfig:
             raise ValueError("extraction_batch_size must be positive")
         if self.max_candidates < 8:
             raise ValueError("max_candidates must be at least eight")
+        if self.layout_limit < 1:
+            raise ValueError("layout_limit must be at least one")
         if self.max_clue_retries < 0:
             raise ValueError("max_clue_retries must not be negative")
         if self.clue_directness not in {"indirect", "moderate", "direct"}:
@@ -333,6 +339,8 @@ class Creator:
     def _select_crossword(
         self, candidates: list[CreatorCandidate], news_date: date, puzzle_id: str
     ) -> tuple[list[CreatorCandidate], PrivatePuzzle]:
+        if self.config.experimental_sequential_planning:
+            return self._select_crossword_sequential(candidates, news_date, puzzle_id)
         by_id = {item.candidate_id: item for item in candidates}
         result = build_crossword(
             [item.candidate.model_copy(update={"clue": "Pending clue"}) for item in candidates],
@@ -353,6 +361,42 @@ class Creator:
         self._usage.solver_backtracks = result.stats.backtracks
         selected_ids = {placement.candidate_id for placement in result.placements}
         return [item for item in candidates if item.candidate_id in selected_ids], result.puzzle
+
+    def _select_crossword_sequential(
+        self, candidates: list[CreatorCandidate], news_date: date, puzzle_id: str
+    ) -> tuple[list[CreatorCandidate], PrivatePuzzle]:
+        by_id = {item.candidate_id: item for item in candidates}
+        layouts = build_crossword_layouts(
+            [item.candidate.model_copy(update={"clue": "Pending clue"}) for item in candidates],
+            puzzle_id=puzzle_id,
+            news_date=news_date,
+            config=self.config.solver_config,
+            candidate_score=lambda candidate: (
+                self.candidate_scorer(by_id[candidate.candidate_id])
+                + 0.01 * _quality_adjustment(by_id[candidate.candidate_id], candidates)
+                + (
+                    self.adaptive_policy.score_candidate(by_id[candidate.candidate_id].features)
+                    if self.adaptive_policy is not None
+                    else 0.0
+                )
+            ),
+            max_layouts=self.config.layout_limit,
+        )
+        policy = self.adaptive_policy or AdaptivePolicy.initial()
+        estimator = SequentialDifficultyEstimator()
+        ranked = []
+        for layout in layouts.layouts:
+            estimate = estimator.estimate(layout.puzzle, candidates, policy)
+            ranked.append(
+                (estimate.joint_expected_loss, tuple(layout.puzzle.grid), layout, estimate)
+            )
+        _, _, selected_layout, _ = min(ranked, key=lambda item: (item[0], item[1]))
+        self._usage.solver_nodes = layouts.stats.nodes_explored
+        self._usage.solver_backtracks = layouts.stats.backtracks
+        selected_ids = {placement.candidate_id for placement in selected_layout.placements}
+        return [
+            item for item in candidates if item.candidate_id in selected_ids
+        ], selected_layout.puzzle
 
     def _generate(self, prompt: str, response_model: type[BaseModel], *, operation: str):
         result = self.llm.generate(prompt, response_model)

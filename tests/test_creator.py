@@ -131,6 +131,20 @@ def test_creator_builds_grounded_private_and_masked_public_outputs() -> None:
     assert len(result.provenance) == 8
 
 
+def test_experimental_sequential_planning_uses_no_extra_llm_calls() -> None:
+    corpus = make_corpus()
+    fake = FakeLLM(
+        [
+            extraction_response(corpus),
+            clue_response([f"article-{i}:{a}" for i, a in enumerate(ANSWERS)]),
+        ]
+    )
+    creator = make_creator(fake, experimental_sequential_planning=True, layout_limit=3)
+    result = creator.create(corpus, puzzle_id="sequential-fixture")
+    assert len(result.private_puzzle.words) == 8
+    assert fake.calls == 2
+
+
 def test_creator_handles_an_alternate_synthetic_pool_and_layout(sample_puzzle) -> None:
     corpus = make_corpus(ALTERNATE_ANSWERS)
     identifiers = [f"article-{i}:{answer}" for i, answer in enumerate(ALTERNATE_ANSWERS)]

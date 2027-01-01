@@ -9,6 +9,7 @@ from crossword_engine.crossword import (
     CrosswordSearchError,
     SolverConfig,
     build_crossword,
+    build_crossword_layouts,
     empty_grid,
     generate_legal_placements,
     is_legal_placement,
@@ -99,6 +100,25 @@ def test_deterministic_reproducibility(compatible_pool) -> None:
     assert first.placements == second.placements
     assert first.stats.nodes_explored == second.stats.nodes_explored
     assert first.stats.backtracks == second.stats.backtracks
+
+
+def test_layout_enumerator_returns_distinct_valid_layouts(compatible_pool) -> None:
+    result = build_crossword_layouts(
+        compatible_pool, max_layouts=5, config=SolverConfig(max_nodes=20_000, max_seconds=3)
+    )
+    assert 1 <= len(result.layouts) <= 5
+    assert len({tuple(item.puzzle.grid) for item in result.layouts}) == len(result.layouts)
+    for layout in result.layouts:
+        validate_puzzle_structure(layout.puzzle)
+
+
+def test_layout_enumerator_is_reproducible(compatible_pool) -> None:
+    config = SolverConfig(max_nodes=20_000, max_seconds=3)
+    first = build_crossword_layouts(compatible_pool, max_layouts=5, config=config)
+    second = build_crossword_layouts(compatible_pool, max_layouts=5, config=config)
+    assert [item.puzzle.grid for item in first.layouts] == [
+        item.puzzle.grid for item in second.layouts
+    ]
 
 
 @given(st.integers(min_value=0, max_value=3))
