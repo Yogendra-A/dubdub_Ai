@@ -7,18 +7,32 @@ import hashlib
 import json
 import shutil
 import sys
+from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_ROOT / "src"))
+sys.path.insert(0, str(_ROOT))
 
+# The script is intentionally runnable without installing the local src package.
+# ruff: noqa: E402
 from crossword_engine.config import LLMConfig
 from crossword_engine.creator import Creator, CreatorConfig
+from crossword_engine.learner import (
+    AdaptivePolicy,
+    calibration_report,
+    feedback_from_player_results,
+)
 from crossword_engine.news_cache import load_corpus_json
 from crossword_engine.player import DeterministicRetrievalPlayer
-from crossword_engine.training import ExperimentConfig, TrainingRunner
+from crossword_engine.training import (
+    ExperimentConfig,
+    TrainingRunner,
+    _official_checker_errors,
+)
 
 
 def main() -> int:
@@ -29,6 +43,7 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, default=Path("runs/official-evaluation-2027-01-02"))
     parser.add_argument("--corpus-dir", type=Path, default=Path("data/real"))
+    parser.add_argument("--dates", nargs="+", type=date.fromisoformat)
     args = parser.parse_args()
 
     load_dotenv()
@@ -36,7 +51,8 @@ def main() -> int:
     evaluation_dates = tuple(date.fromisoformat(item) for item in frozen["dates"]["heldout"])
     training_dates = tuple(date.fromisoformat(item) for item in frozen["dates"]["training"])
     development_date = date.fromisoformat(frozen["dates"]["development"][0])
-    _verify_inputs(args, evaluation_dates, training_dates)
+    selected_dates = tuple(args.dates) if args.dates else evaluation_dates
+    _verify_inputs(args, evaluation_dates, training_dates, selected_dates)
 
     args.output.mkdir(parents=True, exist_ok=True)
     policy_dir = args.output / "policies"
@@ -47,20 +63,21 @@ def main() -> int:
     shutil.copyfile(
         args.training_run / "policies" / "learned_frozen.json", policy_dir / "learned.json"
     )
+    input_metadata = {
+        "config_sha256": _sha256(args.config),
+        "training_run": str(args.training_run),
+        "evaluation_dates": [item.isoformat() for item in evaluation_dates],
+        "player": frozen["player"],
+        "creator": frozen["creator"],
+        "learning_updates": False,
+        "corpus_sha256": {
+            item.isoformat(): _sha256(args.corpus_dir / f"{item.isoformat()}.json")
+            for item in evaluation_dates
+            if (args.corpus_dir / f"{item.isoformat()}.json").is_file()
+        },
+    }
     (args.output / "evaluation_input.json").write_text(
-        json.dumps(
-            {
-                "config_sha256": _sha256(args.config),
-                "training_run": str(args.training_run),
-                "evaluation_dates": [item.isoformat() for item in evaluation_dates],
-                "player": frozen["player"],
-                "creator": frozen["creator"],
-                "learning_updates": False,
-            },
-            indent=2,
-        )
-        + "\n",
-        encoding="utf-8",
+        json.dumps(input_metadata, indent=2) + "\n", encoding="utf-8"
     )
 
     generation = frozen["creator"]["generation"]
@@ -90,29 +107,177 @@ def main() -> int:
         creator_factory=lambda policy: Creator(config=creator_config, adaptive_policy=policy),
         player_factory=DeterministicRetrievalPlayer,
     )
-    summaries = runner.evaluate()
-    _copy_submissions(args.output, Path("final_submissions"), "learned")
-    _copy_submissions(args.output, Path("evaluation_artifacts/baseline_submissions"), "baseline")
-    print(
-        json.dumps({label: summary.model_dump(mode="json") for label, summary in summaries.items()})
-    )
+    partial = _evaluate_dates(runner, args, selected_dates, input_metadata)
+    completed = _completed_dates(args.output, evaluation_dates, input_metadata)
+    finalised = set(completed) == set(evaluation_dates)
+    if finalised:
+        summaries = runner.evaluate()
+        _copy_submissions(args.output, Path("final_submissions"), "learned")
+        _copy_submissions(
+            args.output, Path("evaluation_artifacts/baseline_submissions"), "baseline"
+        )
+        payload = {label: summary.model_dump(mode="json") for label, summary in summaries.items()}
+        payload["status"] = "complete"
+    else:
+        payload = {"status": "partial", "completed_dates": completed, "dates": partial}
+    print(json.dumps(payload))
     return 0
 
 
-def _verify_inputs(args, evaluation_dates, training_dates) -> None:
+def _verify_inputs(args, evaluation_dates, training_dates, selected_dates) -> None:
     if not (args.training_run / "policies" / "initial_frozen.json").is_file():
         raise SystemExit("missing initial frozen policy in training run")
     if not (args.training_run / "policies" / "learned_frozen.json").is_file():
         raise SystemExit("missing learned frozen policy in training run")
+    invalid = sorted(set(selected_dates) - set(evaluation_dates))
+    if invalid:
+        raise SystemExit(f"requested dates are not in the frozen held-out set: {invalid}")
     missing = [
         item.isoformat()
-        for item in evaluation_dates
+        for item in selected_dates
         if not (args.corpus_dir / f"{item.isoformat()}.json").is_file()
     ]
     if missing:
-        raise SystemExit(f"held-out corpus files are missing; refusing evaluation: {missing}")
+        raise SystemExit(f"requested corpus files are missing; refusing evaluation: {missing}")
     if set(evaluation_dates) & set(training_dates):
         raise SystemExit("training and held-out dates overlap")
+
+
+def _evaluate_dates(runner, args, dates, input_metadata) -> dict:
+    output: dict[str, dict] = {}
+    policies = {
+        "baseline": runner.initial_policy_path.read_text(encoding="utf-8"),
+        "learned": (runner.policy_store.path).read_text(encoding="utf-8"),
+    }
+    for label, policy_json in policies.items():
+        frozen_policy = AdaptivePolicy.model_validate_json(policy_json).freeze()
+        for news_date in dates:
+            index = runner.config.evaluation_dates.index(news_date) + 1
+            date_dir = args.output / "evaluation" / label / f"date-{index:02d}"
+            complete_path = date_dir / "complete.json"
+            if complete_path.is_file() and _checkpoint_matches(
+                complete_path, input_metadata, news_date
+            ):
+                output.setdefault(news_date.isoformat(), {})[label] = json.loads(
+                    (date_dir / "summary.json").read_text(encoding="utf-8")
+                )
+                continue
+            corpus = runner._load_corpus(news_date)
+            _refresh_shared_candidate_cache(args.output, index, input_metadata, news_date)
+            candidates = runner._load_or_extract_eval_candidates(corpus, index, frozen_policy)
+            runner._write_json(
+                args.output
+                / "evaluation"
+                / "shared"
+                / f"date-{index:02d}"
+                / "candidate_input.json",
+                {
+                    "config_sha256": input_metadata["config_sha256"],
+                    "corpus_sha256": input_metadata["corpus_sha256"][news_date.isoformat()],
+                },
+            )
+            artifact = runner._load_or_create_puzzle(date_dir, corpus, candidates, frozen_policy)
+            players = runner._run_personas(date_dir, artifact, corpus)
+            submission = runner._submission(artifact.private_puzzle, players)
+            runner._write_json(date_dir / "submission.json", submission.model_dump())
+            checker_errors = _official_checker_errors(submission)
+            runner._write_json(date_dir / "checker.json", {"errors": checker_errors})
+            feedback = feedback_from_player_results(
+                puzzle=artifact.private_puzzle,
+                candidates=list(artifact.candidates),
+                results=players,
+                round_id=f"heldout-{label}-{news_date}",
+                clue_directness=frozen_policy.clue_directness,
+            )
+            calibration = calibration_report(feedback)
+            summary = {
+                "date": news_date.isoformat(),
+                "policy": label,
+                "selected_answers": [word.answer for word in artifact.private_puzzle.words],
+                "scores": calibration.solved,
+                "calibration_loss": calibration.loss,
+                "mean_calibration_loss": calibration.mean_loss,
+                "target_personas": calibration.personas_in_target,
+                "give_ups": calibration.give_ups,
+                "checker_errors": checker_errors,
+                "topic_counts": _topic_counts(artifact),
+                "source_count": len(artifact.provenance),
+                "creator_tokens": artifact.diagnostics.tokens.model_dump(mode="json"),
+                "player_tokens": {
+                    persona: asdict(result.token_report) for persona, result in players.items()
+                },
+            }
+            runner._write_json(date_dir / "summary.json", summary)
+            runner._write_json(
+                complete_path,
+                {
+                    "config_sha256": input_metadata["config_sha256"],
+                    "corpus_sha256": input_metadata["corpus_sha256"][news_date.isoformat()],
+                    "date": news_date.isoformat(),
+                    "checker_errors": checker_errors,
+                },
+            )
+            output.setdefault(news_date.isoformat(), {})[label] = summary
+    return output
+
+
+def _checkpoint_matches(path: Path, metadata: dict, news_date: date) -> bool:
+    checkpoint = json.loads(path.read_text(encoding="utf-8"))
+    return (
+        checkpoint
+        == {
+            "config_sha256": metadata["config_sha256"],
+            "corpus_sha256": metadata["corpus_sha256"][news_date.isoformat()],
+            "date": news_date.isoformat(),
+            "checker_errors": checkpoint["checker_errors"],
+        }
+        and (path.parent / "summary.json").is_file()
+    )
+
+
+def _refresh_shared_candidate_cache(
+    output: Path, index: int, metadata: dict, news_date: date
+) -> None:
+    directory = output / "evaluation" / "shared" / f"date-{index:02d}"
+    fingerprint_path = directory / "candidate_input.json"
+    expected = {
+        "config_sha256": metadata["config_sha256"],
+        "corpus_sha256": metadata["corpus_sha256"][news_date.isoformat()],
+    }
+    if fingerprint_path.is_file():
+        try:
+            current = json.loads(fingerprint_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            current = None
+        if current == expected:
+            return
+    for name in ("candidates.json", "candidate_rejections.json"):
+        path = directory / name
+        if path.is_file():
+            path.unlink()
+
+
+def _completed_dates(output: Path, dates, metadata: dict) -> list[str]:
+    completed = []
+    for news_date in dates:
+        paths = [
+            output / "evaluation" / label / f"date-{index + 1:02d}" / "complete.json"
+            for label in ("baseline", "learned")
+            for index, item in enumerate(dates)
+            if item == news_date
+        ]
+        if len(paths) == 2 and all(
+            path.is_file() and _checkpoint_matches(path, metadata, news_date) for path in paths
+        ):
+            completed.append(news_date.isoformat())
+    return completed
+
+
+def _topic_counts(artifact) -> dict[str, int]:
+    counts = {topic: 0 for topic in ("sports", "entertainment", "current_affairs", "other")}
+    for word in artifact.private_puzzle.words:
+        counts[word.topic] = counts.get(word.topic, 0) + 1
+    return counts
 
 
 def _copy_submissions(output: Path, destination: Path, label: str) -> None:

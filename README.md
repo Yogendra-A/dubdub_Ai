@@ -127,6 +127,18 @@ python scripts/run_official_training.py --config config/experiment_config.v1.jso
 
 Use `--resume` only after a recoverable provider interruption. This command does not run held-out evaluation.
 
+Run held-out evaluation incrementally for dates whose verified corpora are available:
+
+```powershell
+python scripts/run_heldout_evaluation.py `
+  --config config/experiment_config.v1.json `
+  --training-run runs/official-training-2027-01-02-v2 `
+  --output runs/official-evaluation-2027-01-02 `
+  --dates 2026-12-31 2027-01-01
+```
+
+The command checkpoints each baseline and learned date independently, reuses verified candidate pools and player sessions, and reports `partial` until all three frozen held-out dates are complete. After adding `data/real/2027-01-02.json`, rerun the same command with `--dates 2027-01-02`; it resumes prior checkpoints and creates final submissions only when all three dates are verified. The command refuses dates outside the frozen manifest or mismatched corpus/configuration fingerprints.
+
 ## Crossword solver demonstration
 
 The solver accepts a pool of `CandidateAnswer` objects and searches for exactly eight connected entries in a 9x9 grid. It uses depth-first backtracking, matching crossing letters and rejecting collinear overlap, conflicting letters, and unintended adjacent runs. Search order is deterministic; the optional `candidate_score` callback is reserved for future creator-policy ranking.
