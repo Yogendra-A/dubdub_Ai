@@ -6,7 +6,7 @@ The official assignment PDF, `sample_puzzle.json`, and `check_puzzle.py` are pre
 
 ## Current status
 
-Phases 0, 1, provider-independent Phase 2B, and provider-independent Phase 4 are implemented:
+Phases 0, 1, provider-independent Phase 2B, provider-independent Phase 3A, and provider-independent Phase 4 are implemented:
 
 - Python project configuration and `src` package layout.
 - Pydantic models for private puzzles, public player views, attempts, and evaluation data.
@@ -20,8 +20,22 @@ Phases 0, 1, provider-independent Phase 2B, and provider-independent Phase 4 are
 - Bounded depth-first backtracking crossword construction with adjacency and overlap pruning.
 - Deterministic candidate ranking and candidate identity preservation.
 - Search-budget and impossible-pool diagnostics.
+- Provider-neutral structured LLM calls for Groq and Gemini with Pydantic validation, bounded retries, timeout configuration, and token accounting.
 
-Provider-specific news clients, LLM integration, player behavior, learning, and training orchestration are intentionally not implemented yet.
+Provider-specific news clients, player behavior, learning, and training orchestration are intentionally not implemented yet.
+
+## LLM smoke test
+
+Copy `.env.example` to `.env`, add local free-tier credentials, and run the opt-in smoke test:
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/smoke_llm.py
+```
+
+The script makes one small structured-output request per configured provider and prints only provider, model, latency, validation status, and token counts. It never prints credentials or response content. Provider and model selection are fixed by environment configuration; there is no automatic failover during an experiment.
+
+The current tested defaults are Groq `openai/gpt-oss-20b` and Gemini `gemini-3.5-flash-lite`. Availability and free quotas are provider-controlled and can change, so live tests are deliberately excluded from normal Pytest runs.
 
 ## Crossword solver demonstration
 

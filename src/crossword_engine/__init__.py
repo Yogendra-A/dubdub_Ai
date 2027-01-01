@@ -1,5 +1,6 @@
 """Core data contracts and validation for the crossword engine."""
 
+from .config import LLMConfig
 from .crossword import (
     CandidatePlacement,
     CandidatePoolError,
@@ -11,6 +12,15 @@ from .crossword import (
     empty_grid,
     generate_legal_placements,
     is_legal_placement,
+)
+from .llm import (
+    LLMClient,
+    LLMError,
+    LLMQuotaExhaustedError,
+    LLMResult,
+    LLMStructuredOutputError,
+    MissingCredentialError,
+    TokenUsage,
 )
 from .models import (
     Attempt,
@@ -84,10 +94,18 @@ __all__ = [
     "filter_articles_for_persona",
     "generate_legal_placements",
     "is_legal_placement",
+    "LLMClient",
+    "LLMConfig",
+    "LLMError",
+    "LLMQuotaExhaustedError",
+    "LLMResult",
+    "LLMStructuredOutputError",
     "load_corpus_json",
     "NewsArticle",
     "PlayerArticle",
+    "MissingCredentialError",
     "reveal_entry",
     "save_corpus_json",
+    "TokenUsage",
     "validate_puzzle_structure",
 ]
