@@ -9,7 +9,13 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .llm import LLMClient, LLMError, LLMQuotaExhaustedError, LLMResult
+from .llm import (
+    LLMClient,
+    LLMError,
+    LLMQuotaExhaustedError,
+    LLMResult,
+    LLMTemporaryRateLimitError,
+)
 from .models import Attempt, Persona, PlayTrace, PrivatePuzzle, PublicPuzzle
 from .news import PlayerArticle
 from .public_view import reveal_entry
@@ -49,6 +55,10 @@ class PlayerConfig(BaseModel):
 
 class PlayerInfrastructureError(RuntimeError):
     """Raised when a player request cannot produce a valid guess."""
+
+    def __init__(self, message: str, *, partial_result: PlayerResult | None = None) -> None:
+        super().__init__(message)
+        self.partial_result = partial_result
 
 
 @dataclass(frozen=True)
@@ -155,7 +165,20 @@ class FixedPersonaPlayer:
                 break
             pattern = _entry_pattern(current_public, entry)
             relevant = _retrieve_articles(entry.clue, articles, self.config)
-            guess_result = self._guess(entry.id, entry.clue, pattern, entry.length, relevant)
+            try:
+                guess_result = self._guess(entry.id, entry.clue, pattern, entry.length, relevant)
+            except PlayerInfrastructureError as error:
+                error.partial_result = self._result(
+                    public_puzzle,
+                    current_public,
+                    persona,
+                    traces,
+                    telemetry,
+                    solved,
+                    misses,
+                    f"infrastructure failure: {error}",
+                )
+                raise
             guess = _normalize_guess(guess_result.data.guess, entry.length)
             outcome = evaluator.evaluate(current_public, entry.id, guess)
             attempted.add(entry.id)
@@ -190,11 +213,35 @@ class FixedPersonaPlayer:
         if misses >= self.GIVE_UP_LIMITS[persona]:
             give_up_reason = f"{misses} consecutive incorrect guesses"
 
+        return self._result(
+            public_puzzle,
+            current_public,
+            persona,
+            traces,
+            telemetry,
+            solved,
+            misses,
+            give_up_reason,
+        )
+
+    @staticmethod
+    def _result(
+        initial_public: PublicPuzzle,
+        current_public: PublicPuzzle,
+        persona: Persona,
+        traces: list[Attempt],
+        telemetry: list[GuessTelemetry],
+        solved: set[str],
+        misses: int,
+        give_up_reason: str | None,
+    ) -> PlayerResult:
+        del initial_public
+        give_up_limit = FixedPersonaPlayer.GIVE_UP_LIMITS[persona]
         return PlayerResult(
             trace=PlayTrace(
                 persona=persona,
                 attempts=traces,
-                gave_up=misses >= self.GIVE_UP_LIMITS[persona],
+                gave_up=misses >= give_up_limit,
                 words_solved=len(solved),
             ),
             telemetry=tuple(telemetry),
@@ -227,7 +274,7 @@ class FixedPersonaPlayer:
         )
         try:
             return self.llm.generate(prompt, GuessResponse)
-        except LLMQuotaExhaustedError as error:
+        except (LLMQuotaExhaustedError, LLMTemporaryRateLimitError) as error:
             raise PlayerInfrastructureError("player model free quota exhausted") from error
         except LLMError as error:
             raise PlayerInfrastructureError("player model request failed") from error

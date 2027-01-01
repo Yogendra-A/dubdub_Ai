@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -27,8 +28,49 @@ class LLMQuotaExhaustedError(LLMError):
     """Raised when a provider reports a rate or quota limit."""
 
 
+class LLMTemporaryRateLimitError(LLMQuotaExhaustedError):
+    """Raised when bounded retries cannot clear a temporary throttle."""
+
+
 class LLMStructuredOutputError(LLMError):
     """Raised when a provider response is not valid for the requested schema."""
+
+
+class RequestRateLimiter:
+    """Small, provider/model-aware limiter with injectable time for tests."""
+
+    def __init__(
+        self,
+        *,
+        requests_per_minute: int | None,
+        min_interval: float,
+        clock=time.monotonic,
+        sleeper=time.sleep,
+    ) -> None:
+        self.requests_per_minute = requests_per_minute
+        self.min_interval = min_interval
+        self.clock = clock
+        self.sleeper = sleeper
+        self._request_times: list[float] = []
+        self._last_request: float | None = None
+
+    def wait(self) -> None:
+        now = self.clock()
+        if self._last_request is not None and self.min_interval:
+            self.sleeper(max(0.0, self.min_interval - (now - self._last_request)))
+            now = self.clock()
+        if self.requests_per_minute:
+            self._request_times = [value for value in self._request_times if now - value < 60.0]
+            if len(self._request_times) >= self.requests_per_minute:
+                self.sleeper(60.0 - (now - self._request_times[0]))
+                now = self.clock()
+                self._request_times = [value for value in self._request_times if now - value < 60.0]
+        self._request_times.append(now)
+        self._last_request = now
+
+    def reset(self) -> None:
+        self._request_times.clear()
+        self._last_request = None
 
 
 @dataclass(frozen=True)
@@ -53,10 +95,20 @@ class LLMResult[ResponseT: BaseModel]:
 class LLMClient:
     """Call one explicitly configured provider without automatic failover."""
 
-    def __init__(self, config: LLMConfig, *, api_key: str | None = None) -> None:
+    def __init__(
+        self,
+        config: LLMConfig,
+        *,
+        api_key: str | None = None,
+        rate_limiter: RequestRateLimiter | None = None,
+    ) -> None:
         self.config = config
         self._api_key = api_key or os.getenv(_key_name(config.provider))
         self._client: Any | None = None
+        self._rate_limiter = rate_limiter or RequestRateLimiter(
+            requests_per_minute=config.rate_limit_per_minute,
+            min_interval=config.min_request_interval_seconds,
+        )
 
     def generate(self, prompt: str, response_model: type[ResponseT]) -> LLMResult[ResponseT]:
         """Generate JSON and validate it with the supplied Pydantic model."""
@@ -70,6 +122,7 @@ class LLMClient:
         last_error: Exception | None = None
         for attempt in range(self.config.max_retries + 1):
             try:
+                self._rate_limiter.wait()
                 text, usage = self._call_once(prompt, response_model)
                 try:
                     data = response_model.model_validate_json(text)
@@ -92,11 +145,18 @@ class LLMClient:
                 last_error = error
                 status = _status_code(error)
                 if status == 429:
-                    if attempt >= self.config.max_retries:
+                    if _is_daily_quota(error):
                         raise LLMQuotaExhaustedError(
-                            f"{self.config.provider} free quota or rate limit exhausted"
+                            f"{self.config.provider} daily quota exhausted"
                         ) from error
-                    time.sleep(self.config.backoff_seconds * (2**attempt))
+                    if attempt >= self.config.max_retries:
+                        raise LLMTemporaryRateLimitError(
+                            f"{self.config.provider} quota or rate limit exhausted"
+                        ) from error
+                    delay = _server_retry_delay(error)
+                    time.sleep(
+                        delay if delay is not None else self.config.backoff_seconds * (2**attempt)
+                    )
                     continue
                 if not _retryable(error) or attempt >= self.config.max_retries:
                     raise LLMError(
@@ -182,6 +242,28 @@ def _status_code(error: Exception) -> int | None:
     if value is None:
         value = getattr(error, "code", None)
     return value if isinstance(value, int) else None
+
+
+def _server_retry_delay(error: Exception) -> float | None:
+    for name in ("retry_after", "retry_after_seconds"):
+        value = getattr(error, name, None)
+        if isinstance(value, (int, float)) and value >= 0:
+            return float(value)
+    headers = getattr(error, "headers", None)
+    if headers:
+        value = headers.get("retry-after") or headers.get("Retry-After")
+        try:
+            if value is not None:
+                return max(0.0, float(value))
+        except (TypeError, ValueError):
+            pass
+    match = re.search(r"retry(?: after| in)\s*[:=]?\s*(\d+(?:\.\d+)?)", str(error), re.I)
+    return float(match.group(1)) if match else None
+
+
+def _is_daily_quota(error: Exception) -> bool:
+    text = str(error).casefold()
+    return any(term in text for term in ("per day", "daily", "quota exceeded", "limit: 0"))
 
 
 def _retryable(error: Exception) -> bool:

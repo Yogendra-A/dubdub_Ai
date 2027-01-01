@@ -1,0 +1,112 @@
+from datetime import date
+
+import pytest
+from pydantic import ValidationError
+
+from crossword_engine.learner import (
+    AdaptiveLearner,
+    AdaptivePolicy,
+    FeatureObservation,
+    PolicyStore,
+    RoundFeedback,
+    calibration_report,
+)
+
+
+def observations(*, attempted: bool, solved: bool, persona="sports_fan"):
+    return [
+        FeatureObservation(
+            candidate_id="c1",
+            persona=persona,
+            topic="sports",
+            headline_visibility=True,
+            answer_length=5,
+            clue_directness="moderate",
+            attempted=attempted,
+            solved=solved,
+        )
+    ]
+
+
+def feedback(solved=(4, 5, 7), *, attempted=True, round_id="r1"):
+    personas = ("sports_fan", "entertainment_fan", "current_affairs_fan")
+    all_observations = []
+    for persona in personas:
+        all_observations.extend(
+            observations(attempted=attempted, solved=attempted, persona=persona)
+        )
+    return RoundFeedback(
+        round_id=round_id,
+        news_date=date(2026, 12, 1),
+        persona_solved=dict(zip(personas, solved, strict=True)),
+        gave_up={persona: int(value < 5) for persona, value in zip(personas, solved, strict=True)},
+        observations=all_observations,
+    )
+
+
+def test_calibration_uses_interval_loss():
+    report = calibration_report(feedback(solved=(4, 5, 7)))
+    assert report.loss == {"sports_fan": 1, "entertainment_fan": 0, "current_affairs_fan": 1}
+    assert report.mean_loss == pytest.approx(2 / 3)
+    assert report.personas_in_target == 1
+
+
+def test_ema_updates_attempt_and_conditional_solve_only_when_attempted():
+    policy = AdaptivePolicy.initial()
+    learner = AdaptiveLearner()
+    updated, _ = learner.update(policy, feedback(solved=(5, 5, 5), attempted=True))
+    stat = updated.persona_stats["sports_fan"].features["topic:sports"]
+    assert stat.attempt_rate == pytest.approx(0.6)
+    assert stat.solve_rate == pytest.approx(0.6)
+
+    untouched, _ = learner.update(
+        policy, feedback(solved=(5, 5, 5), attempted=False, round_id="r2")
+    )
+    stat = untouched.persona_stats["sports_fan"].features["topic:sports"]
+    assert stat.attempt_rate == pytest.approx(0.4)
+    assert stat.solve_rate == pytest.approx(0.5)
+
+
+def test_majority_rule_changes_global_difficulty_once():
+    policy = AdaptivePolicy.initial()
+    updated, log = AdaptiveLearner().update(policy, feedback(solved=(4, 4, 6)))
+    assert updated.global_difficulty == pytest.approx(0.45)
+    assert any(change.parameter == "global_difficulty" for change in log.parameters_changed)
+
+    unchanged, _ = AdaptiveLearner().update(policy, feedback(solved=(4, 5, 7), round_id="r2"))
+    assert unchanged.global_difficulty == policy.global_difficulty
+
+
+def test_policy_bounds_and_deterministic_updates():
+    policy = AdaptivePolicy.initial()
+    low = policy.model_copy(update={"global_difficulty": 0.0})
+    updated, _ = AdaptiveLearner().update(low, feedback(solved=(4, 4, 4)))
+    assert updated.global_difficulty == 0.0
+    again, _ = AdaptiveLearner().update(low, feedback(solved=(4, 4, 4)))
+    assert updated == again
+
+
+def test_policy_store_atomic_round_trip_and_frozen_snapshot(tmp_path):
+    store = PolicyStore(tmp_path / "policy.json")
+    policy = AdaptivePolicy.initial()
+    store.save(policy)
+    assert store.load() == policy
+    frozen = policy.freeze()
+    with pytest.raises(ValidationError):
+        frozen.global_difficulty = 0.8
+    assert (tmp_path / "policy_snapshots" / "round-000.json").exists()
+
+
+def test_candidate_score_changes_after_feature_learning():
+    policy = AdaptivePolicy.initial()
+
+    class Features:
+        topic = "sports"
+        headline_visibility = True
+        answer_length = 5
+        clue_directness = "moderate"
+
+    before = policy.score_candidate(Features())
+    updated, _ = AdaptiveLearner().update(policy, feedback(solved=(5, 5, 5)))
+    after = updated.score_candidate(Features())
+    assert after != before

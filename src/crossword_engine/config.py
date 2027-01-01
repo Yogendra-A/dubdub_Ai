@@ -23,6 +23,14 @@ class LLMConfig(BaseModel):
     max_retries: int = Field(default=2, ge=0, le=5)
     backoff_seconds: float = Field(default=1.0, ge=0.0, le=30.0)
     max_output_tokens: int = Field(default=512, ge=1, le=8192)
+    rate_limit_per_minute: int | None = Field(default=None, ge=1, le=1000)
+    min_request_interval_seconds: float = Field(default=0.0, ge=0.0, le=60.0)
+
+    def __init__(self, **data):
+        provider = data.get("provider", "gemini")
+        data.setdefault("rate_limit_per_minute", 12 if provider == "gemini" else None)
+        data.setdefault("min_request_interval_seconds", 5.0 if provider == "gemini" else 0.0)
+        super().__init__(**data)
 
     @field_validator("model")
     @classmethod
@@ -54,6 +62,15 @@ class LLMConfig(BaseModel):
             max_retries=_int_env("LLM_MAX_RETRIES", 2),
             backoff_seconds=_float_env("LLM_BACKOFF_SECONDS", 1.0),
             max_output_tokens=_int_env("LLM_MAX_OUTPUT_TOKENS", 512),
+            rate_limit_per_minute=(
+                _int_env("LLM_RATE_LIMIT_PER_MINUTE", 12)
+                if os.getenv("LLM_RATE_LIMIT_PER_MINUTE") is not None
+                else None
+            ),
+            min_request_interval_seconds=_float_env(
+                "LLM_MIN_REQUEST_INTERVAL_SECONDS",
+                5.0 if selected_provider == "gemini" else 0.0,
+            ),
         )
 
 

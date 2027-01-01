@@ -13,6 +13,7 @@ from crossword_engine.creator import (
     default_candidate_score,
 )
 from crossword_engine.crossword import SolverConfig
+from crossword_engine.learner import AdaptivePolicy
 from crossword_engine.llm import LLMResult, TokenUsage
 from crossword_engine.news import DailyNewsCorpus, NewsArticle, content_digest
 
@@ -24,9 +25,11 @@ class FakeLLM:
     def __init__(self, responses: list[BaseModel]) -> None:
         self.responses = iter(responses)
         self.calls = 0
+        self.prompts: list[str] = []
 
     def generate(self, prompt: str, response_model: type[BaseModel]) -> LLMResult:
         self.calls += 1
+        self.prompts.append(prompt)
         response = next(self.responses)
         return LLMResult(
             data=response_model.model_validate(response.model_dump()),
@@ -233,3 +236,25 @@ def test_feature_score_is_deterministic_and_headline_visible_is_preferred() -> N
 
     assert all(item.features.headline_visibility for item in candidates)
     assert default_candidate_score(candidates[1]) > default_candidate_score(candidates[0])
+
+
+def test_adaptive_policy_changes_creator_clue_configuration() -> None:
+    corpus = make_corpus()
+    fake = FakeLLM(
+        [
+            extraction_response(corpus),
+            clue_response([f"article-{i}:{a}" for i, a in enumerate(ANSWERS)]),
+        ]
+    )
+    creator = Creator(
+        config=CreatorConfig(
+            extraction_batch_size=8,
+            solver_config=SolverConfig(max_nodes=100_000, max_seconds=5),
+        ),
+        llm=fake,
+        adaptive_policy=AdaptivePolicy.initial().model_copy(update={"clue_directness": "direct"}),
+    )
+
+    creator.create(corpus)
+
+    assert "direct clue" in fake.prompts[-1]

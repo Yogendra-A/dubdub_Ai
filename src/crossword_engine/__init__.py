@@ -28,13 +28,26 @@ from .crossword import (
     generate_legal_placements,
     is_legal_placement,
 )
+from .learner import (
+    AdaptiveLearner,
+    AdaptivePolicy,
+    FeatureObservation,
+    FrozenPolicy,
+    ImprovementLog,
+    PolicyStore,
+    RoundFeedback,
+    calibration_report,
+    feedback_from_player_results,
+)
 from .llm import (
     LLMClient,
     LLMError,
     LLMQuotaExhaustedError,
     LLMResult,
     LLMStructuredOutputError,
+    LLMTemporaryRateLimitError,
     MissingCredentialError,
+    RequestRateLimiter,
     TokenUsage,
 )
 from .models import (
@@ -140,6 +153,7 @@ __all__ = [
     "LLMQuotaExhaustedError",
     "LLMResult",
     "LLMStructuredOutputError",
+    "LLMTemporaryRateLimitError",
     "load_corpus_json",
     "clue_is_grounded",
     "default_candidate_score",
@@ -152,8 +166,18 @@ __all__ = [
     "PlayerTokenReport",
     "PrivateEvaluator",
     "MissingCredentialError",
+    "RequestRateLimiter",
     "reveal_entry",
     "save_corpus_json",
     "TokenUsage",
     "validate_puzzle_structure",
+    "AdaptiveLearner",
+    "AdaptivePolicy",
+    "PolicyStore",
+    "FeatureObservation",
+    "FrozenPolicy",
+    "ImprovementLog",
+    "RoundFeedback",
+    "calibration_report",
+    "feedback_from_player_results",
 ]

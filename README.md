@@ -24,7 +24,17 @@ Phases 0, 1, provider-independent Phase 2B, Phase 3A, provider-independent Phase
 - News-grounded creator extraction, deterministic candidate features, bounded crossword selection, grounded clue generation, and private/public output separation.
 - Fixed stateless persona players with authorized-news filtering, deterministic crossing-aware clue selection, private evaluation, gameplay telemetry, and quota-safe failure handling.
 
-Provider-specific news clients, player behavior, learning, and training orchestration are intentionally not implemented yet.
+Provider-specific news clients and training orchestration are intentionally not implemented yet.
+
+## Adaptive creator policy
+
+`AdaptivePolicy` is a small, JSON-persisted, zero-token feedback policy. Each round records one observation per persona and crossword entry. Attempt probability is updated for every entry; conditional solve probability is updated only for attempted entries, so an unattempted word is not treated as a wrong answer. Both use the conservative EMA `0.8 * old + 0.2 * outcome` by default, separately for topic, headline visibility, length bucket, and clue directness.
+
+The policy estimates accessibility as `P(attempt) * P(correct | attempt)` and adds a bounded score to the existing creator candidate score. It also supplies the next clue directness. Global difficulty changes by 0.05 only when at least two personas are below five or above six solved words. Calibration uses `max(0, 5 - solved, solved - 6)` and never consumes API tokens. `PolicyStore` writes the current JSON atomically and retains round snapshots.
+
+Gemini calls default to 12 requests per minute with five seconds between requests. Temporary 429 retries honor a server retry delay when present; daily quota failures stop immediately. A player infrastructure failure carries the completed partial result and never increments the miss streak.
+
+The learner is not a full training orchestrator: it does not choose dates, run five rounds, or evaluate held-out dates. Those controls belong to the later experiment pipeline, which must freeze the learned policy before final evaluation.
 
 ## LLM smoke test
 

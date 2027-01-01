@@ -191,10 +191,12 @@ class Creator:
         config: CreatorConfig | None = None,
         llm: StructuredGenerator | None = None,
         candidate_scorer: Callable[[CreatorCandidate], float] | None = None,
+        adaptive_policy=None,
     ) -> None:
         self.config = config or CreatorConfig()
         self.llm = llm or LLMClient(self.config.llm_config)
         self.candidate_scorer = candidate_scorer or default_candidate_score
+        self.adaptive_policy = adaptive_policy
         self._usage = _UsageAccumulator()
 
     def create(
@@ -267,7 +269,12 @@ class Creator:
         for retry in range(self.config.max_clue_retries + 1):
             if not pending:
                 return clues
-            prompt = _clue_prompt(pending, self.config.clue_directness)
+            directness = (
+                self.adaptive_policy.clue_directness
+                if self.adaptive_policy is not None
+                else self.config.clue_directness
+            )
+            prompt = _clue_prompt(pending, directness)
             response = self._generate(prompt, ClueBatchResponse, operation="clue")
             returned = {item.candidate_id: item.clue for item in response.data.clues}
             next_pending: list[CreatorCandidate] = []
@@ -296,7 +303,14 @@ class Creator:
             puzzle_id=puzzle_id,
             news_date=news_date,
             config=self.config.solver_config,
-            candidate_score=lambda candidate: self.candidate_scorer(by_id[candidate.candidate_id]),
+            candidate_score=lambda candidate: (
+                self.candidate_scorer(by_id[candidate.candidate_id])
+                + (
+                    self.adaptive_policy.score_candidate(by_id[candidate.candidate_id].features)
+                    if self.adaptive_policy is not None
+                    else 0.0
+                )
+            ),
         )
         self._usage.solver_nodes = result.stats.nodes_explored
         self._usage.solver_backtracks = result.stats.backtracks
