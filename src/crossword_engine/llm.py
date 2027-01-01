@@ -35,6 +35,7 @@ class LLMStructuredOutputError(LLMError):
 class TokenUsage:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    reasoning_tokens: int | None = None
     total_tokens: int | None = None
 
 
@@ -135,6 +136,7 @@ class LLMClient:
         return content, TokenUsage(
             prompt_tokens=getattr(usage, "prompt_tokens", None),
             completion_tokens=getattr(usage, "completion_tokens", None),
+            reasoning_tokens=getattr(usage, "reasoning_tokens", None),
             total_tokens=getattr(usage, "total_tokens", None),
         )
 
@@ -156,7 +158,7 @@ class LLMClient:
             config=types.GenerateContentConfig(
                 temperature=self.config.temperature,
                 response_mime_type="application/json",
-                response_schema=response_model,
+                response_json_schema=response_model.model_json_schema(),
             ),
         )
         content = response.text
@@ -166,6 +168,7 @@ class LLMClient:
         return content, TokenUsage(
             prompt_tokens=getattr(usage, "prompt_token_count", None),
             completion_tokens=getattr(usage, "candidates_token_count", None),
+            reasoning_tokens=getattr(usage, "thoughts_token_count", None),
             total_tokens=getattr(usage, "total_token_count", None),
         )
 

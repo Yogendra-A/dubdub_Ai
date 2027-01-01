@@ -70,6 +70,17 @@ from .news_cache import (
     load_corpus_json,
     save_corpus_json,
 )
+from .player import (
+    EvaluationOutcome,
+    FixedPersonaPlayer,
+    GuessResponse,
+    GuessTelemetry,
+    PlayerConfig,
+    PlayerInfrastructureError,
+    PlayerResult,
+    PlayerTokenReport,
+    PrivateEvaluator,
+)
 from .public_view import build_public_view, reveal_entry
 from .validation import StructuralValidationError, validate_puzzle_structure
 
@@ -115,6 +126,10 @@ __all__ = [
     "CorpusCompleteness",
     "CorpusValidationError",
     "DailyNewsCorpus",
+    "EvaluationOutcome",
+    "FixedPersonaPlayer",
+    "GuessResponse",
+    "GuessTelemetry",
     "deduplicate_articles",
     "filter_articles_for_persona",
     "generate_legal_placements",
@@ -131,6 +146,11 @@ __all__ = [
     "normalize_answer",
     "NewsArticle",
     "PlayerArticle",
+    "PlayerConfig",
+    "PlayerInfrastructureError",
+    "PlayerResult",
+    "PlayerTokenReport",
+    "PrivateEvaluator",
     "MissingCredentialError",
     "reveal_entry",
     "save_corpus_json",

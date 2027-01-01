@@ -15,7 +15,10 @@ def synthetic_corpus() -> DailyNewsCorpus:
     articles = []
     for index, answer in enumerate(ANSWERS):
         title = f"{answer} headline report"
-        body = f"The {answer.lower()} story was reported in this synthetic fixture."
+        body = (
+            f"The {answer.lower()} story was reported in this synthetic fixture. "
+            "A distinct event detail describes the outcome."
+        )
         url = f"https://example.test/creator-smoke/{index}"
         articles.append(
             NewsArticle(

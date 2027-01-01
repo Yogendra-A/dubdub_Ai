@@ -66,6 +66,7 @@ _GENERIC_CANDIDATES = {
     "story",
     "synthetic",
 }
+_GENERIC_CLUE_PHRASES = ("headline report", "news report", "story about")
 
 
 class CandidateFeatures(BaseModel):
@@ -327,9 +328,11 @@ def clue_is_grounded(clue: str, candidate: CreatorCandidate) -> bool:
     normalized_clue = normalize_answer(clue)
     if candidate.candidate.answer in normalized_clue:
         return False
+    if any(phrase in clue.casefold() for phrase in _GENERIC_CLUE_PHRASES):
+        return False
     clue_tokens = _meaningful_tokens(clue)
     evidence_tokens = _meaningful_tokens(candidate.evidence)
-    return bool(clue_tokens & evidence_tokens)
+    return len(clue_tokens & evidence_tokens) >= 2
 
 
 def _ground_candidate(
@@ -352,6 +355,7 @@ def _ground_candidate(
         raise CreatorError("unsupported_answer", answer)
     if not _quote_in_article(item.evidence_quote, article):
         raise CreatorError("invalid_evidence", article.article_id)
+    supporting_evidence = f"{item.evidence_quote} {_article_evidence(article)}"
     headline_visible = answer.casefold() in _normalized_text(article.title)
     candidate_id = f"{article.article_id}:{answer}"
     features = CandidateFeatures(
@@ -374,7 +378,7 @@ def _ground_candidate(
                 published_date=article.news_date,
             ),
         ),
-        evidence=item.evidence_quote,
+        evidence=supporting_evidence,
         features=features,
     )
 
@@ -478,6 +482,7 @@ class _UsageAccumulator:
         self.retries += result.retry_count
         self.input_tokens = _sum_optional(self.input_tokens, result.usage.prompt_tokens)
         self.output_tokens = _sum_optional(self.output_tokens, result.usage.completion_tokens)
+        self.reasoning_tokens = _sum_optional(self.reasoning_tokens, result.usage.reasoning_tokens)
         self.total_tokens = _sum_optional(self.total_tokens, result.usage.total_tokens)
         previous = self.operation_tokens.get(
             operation, TokenReport(api_requests=0, retries=0, cache_hits=0)

@@ -6,7 +6,7 @@ The official assignment PDF, `sample_puzzle.json`, and `check_puzzle.py` are pre
 
 ## Current status
 
-Phases 0, 1, provider-independent Phase 2B, Phase 3A, provider-independent Phase 3B, and provider-independent Phase 4 are implemented:
+Phases 0, 1, provider-independent Phase 2B, Phase 3A, provider-independent Phase 3B, Phase 4, and Phase 5 are implemented:
 
 - Python project configuration and `src` package layout.
 - Pydantic models for private puzzles, public player views, attempts, and evaluation data.
@@ -22,6 +22,7 @@ Phases 0, 1, provider-independent Phase 2B, Phase 3A, provider-independent Phase
 - Search-budget and impossible-pool diagnostics.
 - Provider-neutral structured LLM calls for Groq and Gemini with Pydantic validation, bounded retries, timeout configuration, and token accounting.
 - News-grounded creator extraction, deterministic candidate features, bounded crossword selection, grounded clue generation, and private/public output separation.
+- Fixed stateless persona players with authorized-news filtering, deterministic crossing-aware clue selection, private evaluation, gameplay telemetry, and quota-safe failure handling.
 
 Provider-specific news clients, player behavior, learning, and training orchestration are intentionally not implemented yet.
 
@@ -50,6 +51,17 @@ python scripts/smoke_creator.py
 Candidate answers are accepted only when their normalized text occurs in the supplied article and the model-provided evidence quote belongs to that article. Source metadata is attached from the corpus in Python. Generic reporting filler is rejected deterministically. Clues are generated only after crossword selection, checked for answer leakage and evidence overlap, and retried only for invalid selected entries.
 
 Normal automated tests use mocked LLM responses. The creator smoke output is synthetic diagnostics, not assignment evaluation data.
+
+## Player smoke test
+
+The player smoke test uses a separate synthetic puzzle and corpus with the fixed Gemini player configuration:
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/smoke_player.py
+```
+
+The player receives only the masked public puzzle and persona-filtered article views. Private answer verification and letter revelation remain in `PrivateEvaluator`. A model/API failure, malformed guess, or exhausted quota is an infrastructure failure and never increments the persona's miss streak.
 
 ## Crossword solver demonstration
 

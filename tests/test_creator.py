@@ -17,6 +17,7 @@ from crossword_engine.llm import LLMResult, TokenUsage
 from crossword_engine.news import DailyNewsCorpus, NewsArticle, content_digest
 
 ANSWERS = "TRAILER WICKET ALBUM BUDGET MEDAL MERGER ACTOR SINGER".split()
+ALTERNATE_ANSWERS = "CRICKET PLANET IDEAL ENERGY LORRY CIRCLE RATER PEOPLE".split()
 
 
 class FakeLLM:
@@ -36,11 +37,14 @@ class FakeLLM:
         )
 
 
-def make_corpus() -> DailyNewsCorpus:
+def make_corpus(answers: list[str] = ANSWERS) -> DailyNewsCorpus:
     articles = []
-    for index, answer in enumerate(ANSWERS):
+    for index, answer in enumerate(answers):
         title = f"{answer} headline report"
-        body = f"The {answer.lower()} story was reported in this synthetic fixture."
+        body = (
+            f"The {answer.lower()} story was reported in this synthetic fixture. "
+            "Specific event details support this report."
+        )
         url = f"https://example.test/news/{index}"
         articles.append(
             NewsArticle(
@@ -84,7 +88,7 @@ def extraction_response(
 
 def clue_response(ids: list[str]) -> ClueBatchResponse:
     return ClueBatchResponse(
-        [ClueItem(candidate_id=identifier, clue="headline report story") for identifier in ids]
+        [ClueItem(candidate_id=identifier, clue="specific event details") for identifier in ids]
     )
 
 
@@ -109,7 +113,7 @@ def test_creator_builds_grounded_private_and_masked_public_outputs() -> None:
     result = make_creator(fake).create(corpus, puzzle_id="fixture-puzzle")
 
     assert len(result.private_puzzle.words) == 8
-    assert all(word.clue == "headline report story" for word in result.private_puzzle.words)
+    assert all(word.clue == "specific event details" for word in result.private_puzzle.words)
     public_dump = result.public_puzzle.model_dump()
     assert "answer" not in str(public_dump)
     assert "source" not in str(public_dump)
@@ -117,6 +121,23 @@ def test_creator_builds_grounded_private_and_masked_public_outputs() -> None:
     assert result.diagnostics.operation_tokens["extraction"].api_requests == 1
     assert result.diagnostics.operation_tokens["clue"].api_requests == 1
     assert len(result.provenance) == 8
+
+
+def test_creator_handles_an_alternate_synthetic_pool_and_layout(sample_puzzle) -> None:
+    corpus = make_corpus(ALTERNATE_ANSWERS)
+    identifiers = [f"article-{i}:{answer}" for i, answer in enumerate(ALTERNATE_ANSWERS)]
+    fake = FakeLLM(
+        [
+            extraction_response(corpus, ALTERNATE_ANSWERS),
+            clue_response(identifiers),
+        ]
+    )
+
+    result = make_creator(fake).create(corpus, puzzle_id="alternate-fixture")
+
+    assert len(result.private_puzzle.words) == 8
+    assert result.private_puzzle.grid != sample_puzzle.grid
+    assert {word.answer for word in result.private_puzzle.words} == set(ALTERNATE_ANSWERS)
 
 
 def test_extraction_rejects_unsupported_and_invalid_source_references() -> None:
@@ -178,13 +199,13 @@ def test_invalid_clue_is_retried_only_for_the_invalid_entry() -> None:
     first = ClueBatchResponse(
         [
             ClueItem(
-                candidate_id=identifier, clue=("TRAILER" if i == 0 else "headline report story")
+                candidate_id=identifier, clue=("TRAILER" if i == 0 else "specific event details")
             )
             for i, identifier in enumerate(identifiers)
         ]
     )
     second = ClueBatchResponse(
-        [ClueItem(candidate_id=identifiers[0], clue="headline report story")]
+        [ClueItem(candidate_id=identifiers[0], clue="specific event details")]
     )
     fake = FakeLLM([extraction, first, second])
 
@@ -201,7 +222,8 @@ def test_clue_leakage_and_grounding_are_rejected() -> None:
     extracted, _ = candidate(corpus)
 
     assert clue_is_grounded("TRAILER headline", extracted[0]) is False
-    assert clue_is_grounded("headline report story", extracted[0]) is True
+    assert clue_is_grounded("headline report story", extracted[0]) is False
+    assert clue_is_grounded("specific event details", extracted[0]) is True
 
 
 def test_feature_score_is_deterministic_and_headline_visible_is_preferred() -> None:
