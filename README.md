@@ -77,6 +77,15 @@ For the current deadline schedule, the PDF itself specifies relative requirement
 
 The importer accepts both the legacy PIB timestamp markup and the current `Posted On:` release layout. The November 27 development cache contains seven verified PIB releases: two sports, three entertainment/IFFI, and two current-affairs articles.
 
+Run the source-backed five-round training workflow with one command:
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/run_news_training.py --output runs/news-training
+```
+
+It discovers and fetches every dated PIB current-affairs release and Newsonair sports/entertainment article for the five training dates, using a shared rate limiter. Full article bodies are stored only under the gitignored `data/cache/` directory. The generated `config/news_url_manifest.json` contains only dates, titles, and URLs. It logs all topic/date counts, including zero, and reports the date if its candidate pool cannot produce a grid; it does not fetch or run held-out dates.
+
 ## LLM smoke test
 
 Copy `.env.example` to `.env`, add local free-tier credentials, and run the opt-in smoke test:

@@ -10,7 +10,8 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .creator import Creator, CreatorCandidate, CreatorDiagnostics, CreatorResult
+from .creator import Creator, CreatorCandidate, CreatorDiagnostics, CreatorError, CreatorResult
+from .crossword import CrosswordSearchError
 from .learner import (
     AdaptiveLearner,
     AdaptivePolicy,
@@ -310,9 +311,14 @@ class TrainingRunner:
                 diagnostics=CreatorDiagnostics.model_validate(payload["diagnostics"]),
             )
         creator = self.creator_factory(policy)
-        result = creator.create_from_candidates(
-            corpus, candidates, puzzle_id=f"{directory.parent.name}-{directory.name}"
-        )
+        try:
+            result = creator.create_from_candidates(
+                corpus, candidates, puzzle_id=f"{directory.parent.name}-{directory.name}"
+            )
+        except (CreatorError, CrosswordSearchError) as error:
+            raise TrainingError(
+                f"{corpus.news_date.isoformat()} could not yield a grid: {error}"
+            ) from error
         self._write_json(
             puzzle_path,
             {

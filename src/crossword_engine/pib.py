@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import re
 import urllib.request
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from .models import Topic
 from .news import DailyNewsCorpus, NewsArticle, classify_topic, content_digest
@@ -66,9 +67,22 @@ class PibImporter:
         *,
         timeout_seconds: float = 30.0,
         user_agent: str = "dubdub-crossword-engine/0.1",
+        fetch_html: Callable[[str], str] | None = None,
     ):
         self.timeout_seconds = timeout_seconds
         self.user_agent = user_agent
+        self._fetch_html = fetch_html
+
+    def discover_urls(self, news_date: date) -> list[tuple[str, str]]:
+        """Return all English PIB release links listed for one date."""
+
+        url = (
+            "https://www.pib.gov.in/AllReleasem.aspx?lang=1&reg=1&"
+            f"day={news_date.day}&month={news_date.month}&year={news_date.year}"
+        )
+        parser = _ReleaseIndexParser()
+        parser.feed(self._download(url))
+        return parser.records
 
     def fetch_article(
         self, url: str, *, expected_date: date, topic: Topic | None = None
@@ -76,14 +90,7 @@ class PibImporter:
         parsed = urlparse(url)
         if parsed.netloc.casefold() not in {"www.pib.gov.in", "pib.gov.in"}:
             raise PibFetchError("only pib.gov.in URLs are accepted")
-        request = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
-                if response.status != 200:
-                    raise PibFetchError(f"PIB returned HTTP {response.status}")
-                html = response.read().decode("utf-8", errors="replace")
-        except (OSError, ValueError) as error:
-            raise PibFetchError(f"PIB request failed: {type(error).__name__}") from error
+        html = self._download(url)
         parser = _ReleaseParser()
         parser.feed(html)
         title = _clean_join(parser.title) or _title_from_html(html)
@@ -114,6 +121,22 @@ class PibImporter:
             content_hash=content_digest(title, body, url),
         )
 
+    def _download(self, url: str) -> str:
+        if self._fetch_html is not None:
+            return self._fetch_html(url)
+        request = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+                if response.status == 429:
+                    raise PibFetchError(f"PIB rate limit response for {url}")
+                if response.status != 200:
+                    raise PibFetchError(f"PIB returned HTTP {response.status}")
+                return response.read().decode("utf-8", errors="replace")
+        except PibFetchError:
+            raise
+        except (OSError, ValueError) as error:
+            raise PibFetchError(f"PIB request failed: {type(error).__name__}") from error
+
     def fetch_corpus(
         self, news_date: date, urls: list[str], *, corpus_id: str | None = None
     ) -> DailyNewsCorpus:
@@ -134,6 +157,33 @@ def _parse_posted_date(value: str) -> datetime | None:
     if not match:
         return None
     return datetime.strptime(match.group(1), "%d %b %Y %I:%M%p").replace(tzinfo=UTC)
+
+
+class _ReleaseIndexParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.records: list[tuple[str, str]] = []
+        self._href = ""
+        self._parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag != "a":
+            return
+        href = dict(attrs).get("href", "")
+        if "PressReleasePage.aspx?PRID=" in href:
+            self._href = urljoin("https://www.pib.gov.in/", href)
+            self._parts = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "a" and self._href:
+            title = " ".join(self._parts).strip()
+            self.records.append((title, self._href))
+            self._href = ""
+            self._parts = []
+
+    def handle_data(self, data: str) -> None:
+        if self._href:
+            self._parts.append(" ".join(unescape(data).split()))
 
 
 def _title_from_html(html: str) -> str:

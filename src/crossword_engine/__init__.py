@@ -84,6 +84,8 @@ from .news_cache import (
     load_corpus_json,
     save_corpus_json,
 )
+from .news_ingestion import SourceIngestion, topic_counts, write_url_manifest
+from .newsonair import NEWSONAIR_PUBLISHER, NewsOnAirFetchError, NewsonairImporter
 from .pib import PIB_LICENSE, PIB_PUBLISHER, PibFetchError, PibImporter
 from .player import (
     DeterministicRetrievalPlayer,
@@ -192,6 +194,12 @@ __all__ = [
     "PIB_PUBLISHER",
     "PibFetchError",
     "PibImporter",
+    "NEWSONAIR_PUBLISHER",
+    "NewsOnAirFetchError",
+    "NewsonairImporter",
+    "SourceIngestion",
+    "topic_counts",
+    "write_url_manifest",
     "AdaptiveLearner",
     "AdaptivePolicy",
     "PolicyStore",

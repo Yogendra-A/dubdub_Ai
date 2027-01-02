@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from pathlib import Path
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,6 +21,8 @@ from .models import CandidateAnswer, PrivatePuzzle, PublicPuzzle, SourceMetadata
 from .news import DailyNewsCorpus, NewsArticle
 from .public_view import build_public_view
 from .validation import validate_puzzle_structure
+
+logger = logging.getLogger(__name__)
 
 
 class ExtractedCandidate(BaseModel):
@@ -134,6 +138,7 @@ class CreatorDiagnostics(BaseModel):
     clue_retries: int = Field(ge=0)
     solver_nodes: int = Field(ge=0)
     solver_backtracks: int = Field(ge=0)
+    topic_counts: dict[str, int] = Field(default_factory=dict)
     solver_recovery: list[dict[str, int | float | str | bool]] = Field(default_factory=list)
     tokens: TokenReport
     operation_tokens: dict[str, TokenReport]
@@ -172,6 +177,7 @@ class CreatorConfig:
     max_candidates: int = 50
     clue_directness: str = "moderate"
     max_clue_retries: int = 2
+    clue_cache_path: Path = Path("data/cache/clue_cache.json")
     solver_config: SolverConfig = field(
         default_factory=lambda: SolverConfig(max_nodes=100_000, max_seconds=10.0)
     )
@@ -218,7 +224,9 @@ class Creator:
         self.adaptive_policy = adaptive_policy
         self._usage = _UsageAccumulator()
         self._solver_recovery: list[dict[str, int | float | str | bool]] = []
-        self._clue_cache: dict[tuple[str, str, str], str] = {}
+        self._clue_cache: dict[tuple[str, str, str], str] = _load_clue_cache(
+            self.config.clue_cache_path
+        )
 
     def create(
         self, corpus: DailyNewsCorpus, *, puzzle_id: str = "creator-puzzle"
@@ -253,6 +261,8 @@ class Creator:
                 f"accepted {len(candidates)} grounded candidates; eight are required",
             )
         selected, base_puzzle = self._select_crossword(candidates, corpus.news_date, puzzle_id)
+        topic_counts = Counter(item.features.topic for item in selected)
+        logger.info("selected topic counts: %s", dict(topic_counts))
         clues = self.generate_clues(selected)
         private = _apply_clues(base_puzzle, selected, clues)
         validate_puzzle_structure(private)
@@ -267,6 +277,7 @@ class Creator:
             clue_retries=self._usage.clue_retries,
             solver_nodes=self._usage.solver_nodes,
             solver_backtracks=self._usage.solver_backtracks,
+            topic_counts=dict(topic_counts),
             solver_recovery=list(self._solver_recovery),
             tokens=self._usage.report(),
             operation_tokens=self._usage.operation_report(),
@@ -331,7 +342,9 @@ class Creator:
             pending = uncached
             if not pending:
                 return clues
-            prompt = _clue_prompt(pending, directness)
+            prompt = _clue_prompt(
+                pending, directness, forbidden_answers=forbidden_answers
+            )
             response = self._generate(prompt, ClueBatchResponse, operation="clue")
             returned = {item.candidate_id: item.clue for item in response.data.clues}
             next_pending: list[CreatorCandidate] = []
@@ -345,6 +358,7 @@ class Creator:
                     self._clue_cache[
                         (candidate.candidate.answer, candidate.evidence, directness)
                     ] = normalized_clue
+                    _save_clue_cache(self.config.clue_cache_path, self._clue_cache)
                 else:
                     next_pending.append(candidate)
             if next_pending and retry < self.config.max_clue_retries:
@@ -360,22 +374,23 @@ class Creator:
     def _select_crossword(
         self, candidates: list[CreatorCandidate], news_date: date, puzzle_id: str
     ) -> tuple[list[CreatorCandidate], PrivatePuzzle]:
-        required_topics = ("sports", "entertainment", "current_affairs")
-        available_topic_counts = Counter(item.features.topic for item in candidates)
-        if any(available_topic_counts[topic] < 2 for topic in required_topics):
-            raise CreatorError(
-                "insufficient_topic_coverage",
-                "candidate pool must contain at least two answers from each required topic; "
-                f"counts={dict(available_topic_counts)}",
-            )
         by_id = {item.candidate_id: item for item in candidates}
+        pool_access_scores = (
+            [self.adaptive_policy.accessibility_score(item.features) for item in candidates]
+            if self.adaptive_policy is not None
+            else None
+        )
 
         def score(candidate: CandidateAnswer) -> float:
             return (
                 self.candidate_scorer(by_id[candidate.candidate_id])
                 + 0.01 * (_quality_adjustment(by_id[candidate.candidate_id], candidates))
+                + _topic_balance_adjustment(by_id[candidate.candidate_id], candidates)
                 + (
-                    self.adaptive_policy.score_candidate(by_id[candidate.candidate_id].features)
+                    self.adaptive_policy.score_candidate(
+                        by_id[candidate.candidate_id].features,
+                        pool_access_scores=pool_access_scores,
+                    )
                     if self.adaptive_policy is not None
                     else 0.0
                 )
@@ -437,13 +452,6 @@ class Creator:
         self._usage.solver_backtracks = result.stats.backtracks
         selected_ids = {placement.candidate_id for placement in result.placements}
         selected = [item for item in candidates if item.candidate_id in selected_ids]
-        topic_counts = Counter(item.features.topic for item in selected)
-        if any(topic_counts[topic] < 2 for topic in required_topics):
-            raise CreatorError(
-                "insufficient_topic_coverage",
-                "selected crossword must contain at least two words from each required topic; "
-                f"counts={dict(topic_counts)}",
-            )
         return selected, result.puzzle
 
     def _generate(self, prompt: str, response_model: type[BaseModel], *, operation: str):
@@ -486,6 +494,18 @@ def _quality_adjustment(candidate: CreatorCandidate, pool: Sequence[CreatorCandi
     return score
 
 
+def _topic_balance_adjustment(
+    candidate: CreatorCandidate, pool: Sequence[CreatorCandidate]
+) -> float:
+    """Prefer candidates from less represented persona topics without imposing a quota."""
+
+    required_topics = ("sports", "entertainment", "current_affairs")
+    counts = Counter(item.features.topic for item in pool)
+    if candidate.features.topic not in required_topics:
+        return 0.0
+    return 0.05 / max(1, counts[candidate.features.topic])
+
+
 def normalize_answer(value: str) -> str:
     return re.sub(r"[^A-Za-z]", "", value).upper()
 
@@ -496,9 +516,8 @@ def clue_is_grounded(
     *,
     forbidden_answers: set[str] | None = None,
 ) -> bool:
-    normalized_clue = normalize_answer(clue)
     forbidden = forbidden_answers or {candidate.candidate.answer}
-    if any(answer in normalized_clue for answer in forbidden):
+    if _contains_forbidden_answer(clue, forbidden):
         return False
     if any(phrase in clue.casefold() for phrase in _GENERIC_CLUE_PHRASES):
         return False
@@ -577,7 +596,12 @@ def _candidate_prompt(articles: Sequence[NewsArticle], remaining: int) -> str:
     )
 
 
-def _clue_prompt(candidates: Sequence[CreatorCandidate], directness: str) -> str:
+def _clue_prompt(
+    candidates: Sequence[CreatorCandidate],
+    directness: str,
+    *,
+    forbidden_answers: Sequence[str],
+) -> str:
     items = [
         {
             "candidate_id": item.candidate_id,
@@ -591,8 +615,9 @@ def _clue_prompt(candidates: Sequence[CreatorCandidate], directness: str) -> str
         "Return JSON only as an object with a clues array; each item has candidate_id and "
         f"clue. Write one concise {directness} clue for each item. Use only the evidence, "
         "make each clue natural and specific to the reported event, avoid generic wording, "
-        "never reveal or spell the answer, and preserve candidate_id. Items="
-        f"{payload}"
+        "never reveal or spell any forbidden word, including simple plurals, and preserve "
+        "candidate_id. Forbidden words="
+        f"{','.join(sorted(forbidden_answers))}. Items={payload}"
     )
 
 
@@ -616,6 +641,54 @@ def _meaningful_tokens(value: str) -> set[str]:
         for token in re.findall(r"[A-Za-z]{4,}", value)
         if token.casefold() not in stopwords
     }
+
+
+def _contains_forbidden_answer(clue: str, forbidden_answers: Sequence[str]) -> bool:
+    clue_words = {token.casefold() for token in re.findall(r"[A-Za-z]+", clue)}
+    forbidden_words = {
+        form
+        for answer in forbidden_answers
+        for form in (answer.casefold(), f"{answer.casefold()}s")
+    }
+    return bool(clue_words & forbidden_words)
+
+
+def _load_clue_cache(path: Path) -> dict[tuple[str, str, str], str]:
+    if not path.is_file():
+        return {}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        entries = payload.get("clues", [])
+        return {
+            (item["answer"], item["evidence"], item["directness"]): item["clue"]
+            for item in entries
+            if all(key in item for key in ("answer", "evidence", "directness", "clue"))
+        }
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        logger.warning("ignoring unreadable clue cache %s: %s", path, error)
+        return {}
+
+
+def _save_clue_cache(path: Path, cache: dict[tuple[str, str, str], str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "version": 1,
+        "clues": [
+            {
+                "answer": answer,
+                "evidence": evidence,
+                "directness": directness,
+                "clue": clue,
+            }
+            for (answer, evidence, directness), clue in sorted(cache.items())
+        ],
+    }
+    temporary = path.with_name(f"{path.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(path)
 
 
 def _familiarity(answer: str, headline_visible: bool) -> float:

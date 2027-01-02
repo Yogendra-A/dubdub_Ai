@@ -93,3 +93,18 @@ def test_pib_parser_rejects_non_pib_domain():
         PibImporter().fetch_article(
             "https://example.com/press-release", expected_date=date(2026, 12, 31)
         )
+
+
+def test_pib_importer_discovers_dated_release_links_with_mocked_html():
+    index = """
+    <a href="PressReleasePage.aspx?PRID=123">First release</a>
+    <a href="/PressReleasePage.aspx?PRID=456">Second release</a>
+    """
+    importer = PibImporter(fetch_html=lambda _: index)
+
+    records = importer.discover_urls(date(2026, 12, 31))
+
+    assert records == [
+        ("First release", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=123"),
+        ("Second release", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=456"),
+    ]

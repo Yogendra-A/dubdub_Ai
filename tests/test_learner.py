@@ -70,11 +70,40 @@ def test_ema_updates_attempt_and_conditional_solve_only_when_attempted():
 def test_majority_rule_changes_global_difficulty_once():
     policy = AdaptivePolicy.initial()
     updated, log = AdaptiveLearner().update(policy, feedback(solved=(4, 4, 6)))
-    assert updated.global_difficulty == pytest.approx(0.45)
-    assert any(change.parameter == "global_difficulty" for change in log.parameters_changed)
-
+    assert updated.global_difficulty == pytest.approx(0.5)
+    assert not any(change.parameter == "global_difficulty" for change in log.parameters_changed)
     unchanged, _ = AdaptiveLearner().update(policy, feedback(solved=(4, 5, 7), round_id="r2"))
     assert unchanged.global_difficulty == policy.global_difficulty
+
+
+def test_majority_rule_changes_difficulty_when_pool_percentile_moves():
+    personas = ("sports_fan", "entertainment_fan", "current_affairs_fan")
+    observations = [
+        FeatureObservation(
+            candidate_id=candidate_id,
+            persona=persona,
+            topic="sports",
+            headline_visibility=True,
+            answer_length=5,
+            clue_directness="moderate",
+            attempted=True,
+            solved=solved,
+        )
+        for persona in personas
+        for candidate_id, solved in (("easy", True), ("hard", False))
+    ]
+    feedback_with_pool = RoundFeedback(
+        round_id="percentile",
+        news_date=date(2026, 12, 1),
+        persona_solved={persona: 4 for persona in personas},
+        gave_up={persona: 1 for persona in personas},
+        observations=observations,
+    )
+
+    updated, log = AdaptiveLearner().update(AdaptivePolicy.initial(), feedback_with_pool)
+
+    assert updated.global_difficulty == pytest.approx(0.45)
+    assert any(change.parameter == "global_difficulty" for change in log.parameters_changed)
 
 
 def test_difficulty_direction_changes_accessibility_ranking():

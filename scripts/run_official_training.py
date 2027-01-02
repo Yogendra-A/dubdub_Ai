@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from crossword_engine.config import LLMConfig
 from crossword_engine.creator import Creator, CreatorConfig
 from crossword_engine.news_cache import load_corpus_json
-from crossword_engine.player import DeterministicRetrievalPlayer
+from crossword_engine.player import FixedPersonaPlayer, PlayerConfig
 from crossword_engine.training import ExperimentConfig, TrainingRunner
 
 
@@ -43,6 +43,7 @@ def main() -> int:
         clue_directness=generation["clue_directness"],
         max_clue_retries=generation["max_clue_retries"],
     )
+    player_config = PlayerConfig.from_env()
     experiment = ExperimentConfig(
         training_dates,
         heldout_dates,
@@ -55,7 +56,7 @@ def main() -> int:
             args.corpus_dir / f"{news_date.isoformat()}.json"
         ),
         creator_factory=lambda policy: Creator(config=creator_config, adaptive_policy=policy),
-        player_factory=DeterministicRetrievalPlayer,
+        player_factory=lambda: FixedPersonaPlayer(player_config),
     )
     policy = runner.resume() if args.resume else runner.train()
     print(

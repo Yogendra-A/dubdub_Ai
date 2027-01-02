@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import tempfile
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -96,7 +98,9 @@ class AdaptivePolicy(BaseModel):
     def freeze(self) -> FrozenPolicy:
         return FrozenPolicy.model_validate(self.model_dump())
 
-    def score_candidate(self, features) -> float:
+    def score_candidate(
+        self, features, *, pool_access_scores: Sequence[float] | None = None
+    ) -> float:
         """Prefer candidates near the player-accessibility target.
 
         ``global_difficulty`` is a difficulty preference, not an access rate:
@@ -104,23 +108,35 @@ class AdaptivePolicy(BaseModel):
         in the observed access range so changing difficulty can change the
         ranking instead of merely changing every candidate's absolute score.
         """
+        estimates = self._persona_accessibility_scores(features)
+        mean_access = self.accessibility_score(features)
+        target_access = self.target_accessibility(pool_access_scores)
+        return 1.0 - abs(mean_access - target_access) + 0.05 * min(estimates)
+
+    def accessibility_score(self, features) -> float:
+        estimates = self._persona_accessibility_scores(features)
+        return sum(estimates) / len(estimates)
+
+    def _persona_accessibility_scores(self, features) -> list[float]:
         estimates = []
         for persona in PERSONAS:
             p_attempt = self._estimate(features, persona, "attempt_rate")
             p_correct = self._estimate(features, persona, "solve_rate")
             estimates.append(p_attempt * p_correct)
-        mean_access = sum(estimates) / len(estimates)
-        target_access = self.target_accessibility()
-        return 1.0 - abs(mean_access - target_access) + 0.05 * min(estimates)
+        return estimates
 
-    def target_accessibility(self) -> float:
+    def target_accessibility(self, pool_access_scores: Sequence[float] | None = None) -> float:
         """Return the desired solve probability for the shared puzzle.
 
-        The initial target (0.25) matches the access rates seen in the
-        training traces.  A 0.05 difficulty step moves it by 0.025: easier
-        policies seek more accessible words and harder policies seek less
-        accessible words.  Bounds keep the policy conservative.
+        Difficulty selects a percentile from the current candidate pool: easy
+        policies seek the 75th percentile and hard policies seek the 25th.
+        The no-pool fallback preserves the standalone policy API for callers
+        that score one feature in isolation; creator selection always supplies
+        the active pool scores.
         """
+        if pool_access_scores:
+            percentile = 0.75 - 0.5 * self.global_difficulty
+            return _percentile(pool_access_scores, percentile)
         target = 0.25 + (0.5 - self.global_difficulty) * 0.5
         return max(0.15, min(0.35, target))
 
@@ -237,19 +253,29 @@ class AdaptiveLearner:
         low = sum(value < 5 for value in report.solved.values())
         high = sum(value > 6 for value in report.solved.values())
         direction = -1 if low >= 2 else 1 if high >= 2 else 0
+        pool_access_scores = _feedback_access_scores(feedback)
         if direction:
             previous = updated.global_difficulty
-            updated.global_difficulty = round(
+            proposed = round(
                 max(0.0, min(1.0, previous + direction * updated.step_size)), 6
             )
-            changes.append(
-                ParameterChange(
-                    parameter="global_difficulty",
-                    previous=previous,
-                    updated=updated.global_difficulty,
-                    explanation="explicit two-persona majority calibration rule",
+            previous_target = policy.target_accessibility(pool_access_scores)
+            proposed_target = policy.model_copy(
+                update={"global_difficulty": proposed}
+            ).target_accessibility(pool_access_scores)
+            if proposed != previous and proposed_target != previous_target:
+                updated.global_difficulty = proposed
+                changes.append(
+                    ParameterChange(
+                        parameter="global_difficulty",
+                        previous=previous,
+                        updated=updated.global_difficulty,
+                        explanation=(
+                            "two-persona majority moved the active-pool accessibility "
+                            "percentile target"
+                        ),
+                    )
                 )
-            )
         for observation in feedback.observations:
             stats = updated.persona_stats[observation.persona]
             for kind in FEATURE_KINDS:
@@ -311,6 +337,26 @@ class AdaptiveLearner:
             policy_after=updated,
         )
         return updated, log
+
+
+def _feedback_access_scores(feedback: RoundFeedback) -> list[float]:
+    by_candidate: dict[str, list[float]] = defaultdict(list)
+    for observation in feedback.observations:
+        by_candidate[observation.candidate_id].append(
+            float(observation.attempted and observation.solved)
+        )
+    return [sum(values) / len(values) for values in by_candidate.values() if values]
+
+
+def _percentile(values: Sequence[float], percentile: float) -> float:
+    ordered = sorted(values)
+    if not ordered:
+        raise ValueError("at least one value is required")
+    position = (len(ordered) - 1) * percentile
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    fraction = position - lower
+    return round(ordered[lower] + (ordered[upper] - ordered[lower]) * fraction, 6)
 
 
 def _move_directness(value: str, *, step: int) -> str:

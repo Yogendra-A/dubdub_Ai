@@ -1,6 +1,7 @@
+import tempfile
 from datetime import UTC, date, datetime
+from pathlib import Path
 
-import pytest
 from pydantic import BaseModel
 
 from crossword_engine.creator import (
@@ -9,7 +10,6 @@ from crossword_engine.creator import (
     ClueItem,
     Creator,
     CreatorConfig,
-    CreatorError,
     ExtractedCandidate,
     clue_is_grounded,
     default_candidate_score,
@@ -103,12 +103,20 @@ def clue_response(ids: list[str]) -> ClueBatchResponse:
 
 
 def make_creator(fake: FakeLLM, **kwargs) -> Creator:
+    kwargs.setdefault("clue_cache_path", Path(tempfile.mkdtemp()) / "clue_cache.json")
+    adaptive_policy = kwargs.pop("adaptive_policy", None)
+    candidate_scorer = kwargs.pop("candidate_scorer", None)
     config = CreatorConfig(
         extraction_batch_size=8,
         solver_config=SolverConfig(max_nodes=100_000, max_seconds=5),
         **kwargs,
     )
-    return Creator(config=config, llm=fake)
+    return Creator(
+        config=config,
+        llm=fake,
+        adaptive_policy=adaptive_policy,
+        candidate_scorer=candidate_scorer,
+    )
 
 
 def test_creator_builds_grounded_private_and_masked_public_outputs() -> None:
@@ -248,6 +256,7 @@ def test_invalid_clue_is_retried_only_for_the_invalid_entry() -> None:
     assert fake.calls == 3
     assert result.diagnostics.clue_batches == 2
     assert result.diagnostics.clue_retries == 1
+    assert all(answer in fake.prompts[1] for answer in ANSWERS)
 
 
 def test_clue_leakage_and_grounding_are_rejected() -> None:
@@ -256,6 +265,8 @@ def test_clue_leakage_and_grounding_are_rejected() -> None:
     extracted, _ = candidate(corpus)
 
     assert clue_is_grounded("TRAILER headline", extracted[0]) is False
+    assert clue_is_grounded("specific event details about trailers", extracted[0]) is False
+    assert clue_is_grounded("specific event details about contrailer", extracted[0]) is True
     assert clue_is_grounded("headline report story", extracted[0]) is False
     assert clue_is_grounded("specific event details", extracted[0]) is True
     assert (
@@ -268,24 +279,50 @@ def test_clue_leakage_and_grounding_are_rejected() -> None:
     )
 
 
-def test_clues_are_cached_by_answer_evidence_and_directness() -> None:
+def test_clues_are_cached_by_answer_evidence_and_directness_across_creators(tmp_path) -> None:
     corpus = make_corpus()
     extraction = extraction_response(corpus)
     identifiers = [f"article-{i}:{answer}" for i, answer in enumerate(ANSWERS)]
     fake = FakeLLM([extraction, clue_response(identifiers)])
-    creator = make_creator(fake)
+    cache_path = tmp_path / "clue_cache.json"
+    creator = make_creator(fake, clue_cache_path=cache_path)
     selected, _ = creator.extract_candidates(corpus)
 
     first = creator.generate_clues(selected)
-    second = creator.generate_clues(selected)
+    second_creator = make_creator(FakeLLM([]), clue_cache_path=cache_path)
+    second = second_creator.generate_clues(selected)
 
     assert first == second
     assert fake.calls == 2
-    assert creator._usage.cache_hits == 8
-    assert creator._usage.operation_report()["clue"].cache_hits == 8
+    assert second_creator._usage.cache_hits == 8
+    assert second_creator._usage.operation_report()["clue"].cache_hits == 8
+    assert cache_path.is_file()
 
 
-def test_creator_rejects_a_selected_pool_without_topic_coverage() -> None:
+def test_cached_clue_is_rejected_when_another_answer_makes_it_leak(tmp_path) -> None:
+    corpus = make_corpus()
+    extracted, _ = make_creator(FakeLLM([extraction_response(corpus)])).extract_candidates(corpus)
+    cache_path = tmp_path / "clue_cache.json"
+    first_id = extracted[0].candidate_id
+    leaking_response = ClueBatchResponse(
+        [ClueItem(candidate_id=first_id, clue="specific event details about WICKET")]
+    )
+    first_creator = make_creator(
+        FakeLLM([leaking_response]),
+        clue_cache_path=cache_path,
+    )
+    first_creator.generate_clues([extracted[0]])
+
+    second_fake = FakeLLM([clue_response([item.candidate_id for item in extracted[:2]])])
+    second_creator = make_creator(second_fake, clue_cache_path=cache_path)
+    clues = second_creator.generate_clues(extracted[:2])
+
+    assert second_fake.calls == 1
+    assert clues[first_id] == "specific event details"
+    assert second_creator._usage.cache_hits == 0
+
+
+def test_creator_does_not_fail_on_topic_coverage_and_logs_counts() -> None:
     corpus = make_corpus()
     extracted, _ = make_creator(FakeLLM([extraction_response(corpus)])).extract_candidates(corpus)
     sports_only = [
@@ -293,9 +330,11 @@ def test_creator_rejects_a_selected_pool_without_topic_coverage() -> None:
         for item in extracted
     ]
 
-    creator = make_creator(FakeLLM([]))
-    with pytest.raises(CreatorError, match="insufficient_topic_coverage"):
-        creator._select_crossword(sports_only, corpus.news_date, "unbalanced")
+    identifiers = [item.candidate_id for item in sports_only]
+    creator = make_creator(FakeLLM([clue_response(identifiers)]))
+    result = creator.create_from_candidates(corpus, sports_only, puzzle_id="unbalanced")
+
+    assert result.diagnostics.topic_counts == {"sports": 8}
 
 
 def test_feature_score_is_deterministic_and_headline_visible_is_preferred() -> None:
@@ -319,7 +358,7 @@ def test_headline_prior_does_not_swamp_adaptive_score() -> None:
     assert default_candidate_score(headline) - default_candidate_score(body) < 0.2
 
 
-def test_adaptive_policy_changes_creator_clue_configuration() -> None:
+def test_adaptive_policy_changes_creator_clue_configuration(tmp_path) -> None:
     corpus = make_corpus()
     fake = FakeLLM(
         [
@@ -330,6 +369,7 @@ def test_adaptive_policy_changes_creator_clue_configuration() -> None:
     creator = Creator(
         config=CreatorConfig(
             extraction_batch_size=8,
+            clue_cache_path=tmp_path / "clue_cache.json",
             solver_config=SolverConfig(max_nodes=100_000, max_seconds=5),
         ),
         llm=fake,
@@ -402,3 +442,52 @@ def test_production_creator_policy_changes_selection_and_clue_prompt() -> None:
     learned_creator.llm = clue_llm
     learned_creator.generate_clues(selected)
     assert "direct clue" in clue_llm.prompts[0]
+
+
+def test_pool_percentile_difficulty_selects_different_words() -> None:
+    corpus = make_corpus()
+    extracted, _ = make_creator(FakeLLM([extraction_response(corpus)])).extract_candidates(corpus)
+    alternate = [
+        item.model_copy(
+            deep=True,
+            update={
+                "candidate": item.candidate.model_copy(
+                    update={
+                        "candidate_id": f"alternate:{item.candidate_id}",
+                        "answer": answer,
+                    }
+                )
+            },
+        )
+        for item, answer in zip(extracted, ALTERNATE_ANSWERS, strict=True)
+    ]
+    pool = [
+        item.model_copy(
+            update={
+                "features": item.features.model_copy(
+                    update={"estimated_familiarity": (index + 1) / 16}
+                )
+            }
+        )
+        for index, item in enumerate(extracted + alternate)
+    ]
+
+    class PoolPercentilePolicy(AdaptivePolicy):
+        def accessibility_score(self, features) -> float:
+            return features.estimated_familiarity
+
+    easy_policy = PoolPercentilePolicy.model_validate(
+        AdaptivePolicy.initial().model_copy(update={"global_difficulty": 0.0}).model_dump()
+    )
+    hard_policy = PoolPercentilePolicy.model_validate(
+        AdaptivePolicy.initial().model_copy(update={"global_difficulty": 1.0}).model_dump()
+    )
+    easy = make_creator(FakeLLM([]), adaptive_policy=easy_policy, candidate_scorer=lambda _: 0.0)
+    hard = make_creator(FakeLLM([]), adaptive_policy=hard_policy, candidate_scorer=lambda _: 0.0)
+
+    easy_selected = easy._select_crossword(pool, corpus.news_date, "easy")[0]
+    hard_selected = hard._select_crossword(pool, corpus.news_date, "hard")[0]
+
+    assert {item.candidate.answer for item in easy_selected} != {
+        item.candidate.answer for item in hard_selected
+    }
