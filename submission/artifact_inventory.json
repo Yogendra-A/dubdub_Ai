@@ -1,29 +1,34 @@
 {
-  "status": "complete_official_v1_evaluation",
+  "status": "corrected_experiment_complete_not_unseen_evaluation",
   "official_config": "config/experiment_config.v1.json",
   "dataset_manifest": "config/dataset_manifest.json",
   "training_run": "runs/official-training-2027-01-02-v2",
   "partial_evaluation_run": "runs/official-evaluation-2027-01-02",
+  "corrected_training_run": "runs/corrected-training-2027-01-02",
+  "corrected_evaluation_run": "runs/corrected-evaluation-2027-01-02",
   "frozen_policies": [
     "runs/official-training-2027-01-02-v2/policies/initial_frozen.json",
     "runs/official-training-2027-01-02-v2/policies/learned_frozen.json"
   ],
   "available_heldout_dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
-  "missing_heldout_dates": [],
-  "final_submission_jsons": [
+  "corrected_completed_heldout_dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
+  "corrected_missing_heldout_dates": [],
+  "corrected_final_submission_jsons": [
     "final_submissions/final-1.json",
     "final_submissions/final-2.json",
     "final_submissions/final-3.json"
   ],
-  "baseline_submission_jsons": [
-    "evaluation_artifacts/baseline_submissions/baseline-1.json",
-    "evaluation_artifacts/baseline_submissions/baseline-2.json",
-    "evaluation_artifacts/baseline_submissions/baseline-3.json"
+  "historical_v1_submission_jsons": [
+    "evaluation_artifacts/original_v1/final-1-original.json",
+    "evaluation_artifacts/original_v1/final-2-original.json",
+    "evaluation_artifacts/original_v1/final-3-original.json"
   ],
+  "baseline_submission_jsons": ["evaluation_artifacts/corrected_baseline_submissions/baseline-1.json", "evaluation_artifacts/corrected_baseline_submissions/baseline-2.json", "evaluation_artifacts/corrected_baseline_submissions/baseline-3.json"],
   "official_starter_files_unchanged": true,
   "learning_updates_during_heldout": false,
   "notes": [
-    "The January 2 corpus was fetched from date-validated PIB release pages and remains an ignored local cache.",
-    "Held-out policies were frozen and no learning updates were applied during evaluation."
+    "The original V1 results remain preserved and are not corrected results.",
+    "The corrected run uses previously observed evaluation dates after a data-quality correction; it is not an independent unseen evaluation.",
+    "The historical V1 artifacts remain separate under evaluation_artifacts/original_v1."
   ]
 }

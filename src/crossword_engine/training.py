@@ -215,7 +215,7 @@ class TrainingRunner:
                 if label == "learned":
                     self._write_json(
                         self.config.output_dir / "submissions" / f"final-{index}.json",
-                        submission.model_dump(),
+                        submission.model_copy(update={"puzzle_id": f"final-{index}"}).model_dump(),
                     )
                 results.append(
                     {

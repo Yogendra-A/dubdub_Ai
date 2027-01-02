@@ -81,6 +81,35 @@ def test_topic_classifier_is_deterministic_and_category_aware() -> None:
     assert classify_topic("A quiet local story") == "other"
 
 
+def test_topic_classifier_prioritizes_article_subject_over_incidental_terms() -> None:
+    assert (
+        classify_topic(
+            "World Girmitiya Games 2027",
+            "Athletes from 12 countries are competing in football and swimming.",
+            section_hint="Ministry of External Affairs",
+        )
+        == "sports"
+    )
+    assert (
+        classify_topic(
+            "National Games preparations reviewed by Union Sports Minister",
+            "The meeting covered venues, athletes and sporting arrangements.",
+        )
+        == "sports"
+    )
+    assert (
+        classify_topic(
+            "Telecommunications (Television, Radio and Associated Services) Rules 2026",
+            "The government notified regulations administered by the ministry.",
+        )
+        == "current_affairs"
+    )
+
+
+def test_television_regulation_is_not_entertainment() -> None:
+    assert classify_topic("Government notifies television service regulations") == "current_affairs"
+
+
 def test_deduplication_keeps_first_url_and_digest() -> None:
     first = make_article("first", "sports", "https://example.test/story/")
     duplicate_url = first.model_copy(update={"article_id": "second"})

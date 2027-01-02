@@ -1,16 +1,16 @@
 {
-  "puzzle_id": "learned-date-03",
+  "puzzle_id": "final-3",
   "news_date": "2027-01-02",
   "grid": [
-    "FRAUD##P#",
-    "U###I##O#",
-    "N#O#G##W#",
-    "D#N#I##E#",
-    "#PLATFORM",
-    "##I#A###O",
-    "##N#L###D",
-    "##E##FIJI",
-    "#########"
+    "FUND#####",
+    "R###P####",
+    "A#ONLINE#",
+    "U###A####",
+    "DIGITAL##",
+    "####F##F#",
+    "####O##I#",
+    "POWER##J#",
+    "####MODI#"
   ],
   "words": [
     {
@@ -18,22 +18,8 @@
       "direction": "across",
       "row": 1,
       "col": 1,
-      "answer": "FRAUD",
-      "clue": "Technological safeguards and algorithms are highlighted as tools to identify unusual behaviour and prevent this growing digital crime.",
-      "topic": "current_affairs",
-      "source": {
-        "title": "Technology Can Help Identify Unusual Online Behaviour and Prevent Cyber Fraud: Shri Ashwini Vaishnaw",
-        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358418",
-        "published_date": "2027-01-02"
-      }
-    },
-    {
-      "id": "1D",
-      "direction": "down",
-      "row": 1,
-      "col": 1,
       "answer": "FUND",
-      "clue": "This proposed financial mechanism aims to mobilise resources and support initiatives for a safer digital ecosystem.",
+      "clue": "A special resource mechanism has been proposed to mobilise resources and support a safer digital ecosystem.",
       "topic": "current_affairs",
       "source": {
         "title": "Online Safety Fund Proposed to Mobilise Resources for a Safer Digital Ecosystem: Shri Ashwini Vaishnaw",
@@ -42,12 +28,26 @@
       }
     },
     {
-      "id": "2D",
+      "id": "1D",
       "direction": "down",
       "row": 1,
+      "col": 1,
+      "answer": "FRAUD",
+      "clue": "Technological safeguards and algorithms are being discussed to help identify unusual online behaviour and prevent this illicit activity.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Technology Can Help Identify Unusual Online Behaviour and Prevent Cyber Fraud: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358418",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 2,
       "col": 5,
-      "answer": "DIGITAL",
-      "clue": "This aspect of modern life is described as being practically embedded in day-to-day living, which heightens the risk of certain harms.",
+      "answer": "PLATFORM",
+      "clue": "People increasingly rely on these digital mediums for communication and everyday activities.",
       "topic": "current_affairs",
       "source": {
         "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
@@ -56,12 +56,54 @@
       }
     },
     {
-      "id": "3D",
+      "id": "3A",
+      "direction": "across",
+      "row": 3,
+      "col": 3,
+      "answer": "ONLINE",
+      "clue": "As people increasingly rely on services through this medium, harmful behaviour requires greater attention.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358420",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "DIGITAL",
+      "clue": "This aspect of modern life is practically embedded in day-to-day living, heightening the risk of online harms.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358420",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "5D",
       "direction": "down",
-      "row": 1,
+      "row": 6,
       "col": 8,
+      "answer": "FIJI",
+      "clue": "Athletes from this island nation are among those participating in the upcoming 2027 World Girmitiya Games.",
+      "topic": "sports",
+      "source": {
+        "title": "World Girmitiya Games 2027",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358410",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 8,
+      "col": 1,
       "answer": "POWER",
-      "clue": "Artificial intelligence and semiconductors are described as shaping the future currency of this national asset.",
+      "clue": "Artificial intelligence and semiconductors are described as shaping the new currency of this national asset.",
       "topic": "current_affairs",
       "source": {
         "title": "The New Currency of National Power",
@@ -70,58 +112,16 @@
       }
     },
     {
-      "id": "4D",
-      "direction": "down",
-      "row": 3,
-      "col": 3,
-      "answer": "ONLINE",
-      "clue": "Harms occurring in this sphere require greater attention as services become more integrated into everyday life.",
-      "topic": "current_affairs",
-      "source": {
-        "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
-        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358420",
-        "published_date": "2027-01-02"
-      }
-    },
-    {
-      "id": "5A",
+      "id": "7A",
       "direction": "across",
-      "row": 5,
-      "col": 2,
-      "answer": "PLATFORM",
-      "clue": "People increasingly rely on these digital mediums for communication and information in their everyday activities.",
-      "topic": "current_affairs",
-      "source": {
-        "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
-        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358420",
-        "published_date": "2027-01-02"
-      }
-    },
-    {
-      "id": "6D",
-      "direction": "down",
-      "row": 5,
-      "col": 9,
+      "row": 9,
+      "col": 5,
       "answer": "MODI",
-      "clue": "This leader recalled a historical figure on his birth anniversary for playing a pivotal role in Keralam's social transformation.",
+      "clue": "This national leader paid profound respects on the birth anniversary of Mannathu Padmanabhan Ji.",
       "topic": "current_affairs",
       "source": {
         "title": "Prime Minister remembers Mannathu Padmanabhan Ji on his birth anniversary",
         "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358392",
-        "published_date": "2027-01-02"
-      }
-    },
-    {
-      "id": "7A",
-      "direction": "across",
-      "row": 8,
-      "col": 6,
-      "answer": "FIJI",
-      "clue": "Athletes from this island nation are among those participating in the upcoming World Girmitiya Games in Kolkata.",
-      "topic": "current_affairs",
-      "source": {
-        "title": "World Girmitiya Games 2027",
-        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358410",
         "published_date": "2027-01-02"
       }
     }
@@ -131,98 +131,114 @@
       "persona": "sports_fan",
       "attempts": [
         {
-          "word": "3D",
-          "guess": "POWER"
-        },
-        {
-          "word": "5A",
-          "guess": ""
-        },
-        {
-          "word": "4D",
-          "guess": "LIVING"
+          "word": "2D",
+          "guess": "CONTRACT"
         },
         {
           "word": "7A",
-          "guess": "LIFE"
+          "guess": "ACTS"
+        },
+        {
+          "word": "3A",
+          "guess": "ONLINE"
+        },
+        {
+          "word": "5D",
+          "guess": "FROM"
+        },
+        {
+          "word": "1A",
+          "guess": "FUND"
+        },
+        {
+          "word": "1D",
+          "guess": "FRAUD"
+        },
+        {
+          "word": "4A",
+          "guess": "DIGITAL"
+        },
+        {
+          "word": "6A",
+          "guess": "POWER"
         }
       ],
-      "gave_up": true,
-      "words_solved": 1
+      "gave_up": false,
+      "words_solved": 5
     },
     {
       "persona": "entertainment_fan",
       "attempts": [
         {
-          "word": "3D",
-          "guess": "POWER"
-        },
-        {
-          "word": "5A",
-          "guess": ""
-        },
-        {
-          "word": "4D",
-          "guess": "LIVING"
+          "word": "2D",
+          "guess": "MOBILISE"
         },
         {
           "word": "7A",
           "guess": "LIFE"
         },
         {
-          "word": "1D",
-          "guess": "FUND"
+          "word": "3A",
+          "guess": "ONLINE"
+        },
+        {
+          "word": "5D",
+          "guess": "LIFE"
         },
         {
           "word": "1A",
+          "guess": "FUND"
+        },
+        {
+          "word": "1D",
           "guess": "FRAUD"
         },
         {
-          "word": "2D",
+          "word": "4A",
           "guess": "DIGITAL"
         },
         {
-          "word": "6D",
-          "guess": "FUND"
+          "word": "6A",
+          "guess": "POWER"
         }
       ],
       "gave_up": false,
-      "words_solved": 4
+      "words_solved": 5
     },
     {
       "persona": "current_affairs_fan",
       "attempts": [
         {
-          "word": "3D",
-          "guess": "POWER"
-        },
-        {
-          "word": "5A",
-          "guess": "READMORE"
-        },
-        {
-          "word": "4D",
-          "guess": "ONLINE"
+          "word": "2D",
+          "guess": "EVERYDAY"
         },
         {
           "word": "7A",
-          "guess": "FROM"
+          "guess": "MODI"
         },
         {
-          "word": "1D",
-          "guess": "FUND"
+          "word": "5D",
+          "guess": "NITI"
+        },
+        {
+          "word": "3A",
+          "guess": "ONLINE"
         },
         {
           "word": "1A",
+          "guess": "FUND"
+        },
+        {
+          "word": "1D",
           "guess": "FRAUD"
         },
         {
-          "word": "2D",
+          "word": "4A",
           "guess": "DIGITAL"
         },
         {
-          "word": "6D",
-          "guess": "MODI"
+          "word": "6A",
+          "guess": "POWER"
         }
       ],
       "gave_up": false,

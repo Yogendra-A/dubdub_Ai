@@ -42,6 +42,10 @@ def main() -> int:
         "--training-run", type=Path, default=Path("runs/official-training-2027-01-02-v2")
     )
     parser.add_argument("--output", type=Path, default=Path("runs/official-evaluation-2027-01-02"))
+    parser.add_argument("--learned-output", type=Path, default=Path("final_submissions"))
+    parser.add_argument(
+        "--baseline-output", type=Path, default=Path("evaluation_artifacts/baseline_submissions")
+    )
     parser.add_argument("--corpus-dir", type=Path, default=Path("data/real"))
     parser.add_argument("--dates", nargs="+", type=date.fromisoformat)
     args = parser.parse_args()
@@ -112,10 +116,8 @@ def main() -> int:
     finalised = set(completed) == {item.isoformat() for item in evaluation_dates}
     if finalised:
         summaries = runner.evaluate()
-        _copy_submissions(args.output, Path("final_submissions"), "learned")
-        _copy_submissions(
-            args.output, Path("evaluation_artifacts/baseline_submissions"), "baseline"
-        )
+        _copy_submissions(args.output, args.learned_output, "learned")
+        _copy_submissions(args.output, args.baseline_output, "baseline")
         payload = {label: summary.model_dump(mode="json") for label, summary in summaries.items()}
         payload["status"] = "complete"
     else:
@@ -290,7 +292,13 @@ def _copy_submissions(output: Path, destination: Path, label: str) -> None:
         )
         if not source.is_file():
             raise SystemExit(f"expected {label} submission is missing: {source}")
-        shutil.copyfile(source, destination / f"{label}-{index}.json")
+        payload = json.loads(source.read_text(encoding="utf-8"))
+        if label == "learned":
+            payload["puzzle_id"] = f"final-{index}"
+        destination_name = f"final-{index}.json" if label == "learned" else f"baseline-{index}.json"
+        (destination / destination_name).write_text(
+            json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+        )
 
 
 def _sha256(path: Path) -> str:

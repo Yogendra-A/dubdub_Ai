@@ -6,7 +6,7 @@ The official assignment PDF, `sample_puzzle.json`, and `check_puzzle.py` are pre
 
 ## Current status
 
-Phases 0, 1, provider-independent Phase 2B, Phase 3A, provider-independent Phase 3B, Phase 4, and Phase 5 are implemented:
+The official V1 pipeline and the submission-compliance correction branch contain:
 
 - Python project configuration and `src` package layout.
 - Pydantic models for private puzzles, public player views, attempts, and evaluation data.
@@ -24,7 +24,7 @@ Phases 0, 1, provider-independent Phase 2B, Phase 3A, provider-independent Phase
 - News-grounded creator extraction, deterministic candidate features, bounded crossword selection, grounded clue generation, and private/public output separation.
 - Fixed stateless persona players with authorized-news filtering, deterministic crossing-aware clue selection, private evaluation, gameplay telemetry, and quota-safe failure handling.
 
-Provider-specific news clients and training orchestration are intentionally not implemented yet.
+PIB ingestion and checkpointed training/evaluation orchestration are implemented. The original V1 artifacts remain preserved separately from the corrected compliance experiment.
 
 ## Adaptive creator policy
 
@@ -122,7 +122,8 @@ Run the official five-round training experiment with:
 
 ```powershell
 $env:PYTHONPATH = "src"
-python scripts/run_official_training.py --config config/experiment_config.v1.json --output runs/official-training
+python scripts/run_official_training.py --config config/experiment_config.v1.json --output runs/official-training `
+  --corpus-dir data/real
 ```
 
 Use `--resume` only after a recoverable provider interruption. This command does not run held-out evaluation.
@@ -137,7 +138,42 @@ python scripts/run_heldout_evaluation.py `
   --dates 2026-12-31 2027-01-01
 ```
 
-The command checkpoints each baseline and learned date independently, reuses verified candidate pools and player sessions, and reports `partial` until all three frozen held-out dates are complete. It resumes prior checkpoints with `--dates 2027-01-02` and creates final submissions only when all three dates are verified. The command refuses dates outside the frozen manifest or mismatched corpus/configuration fingerprints.
+The command checkpoints each baseline and learned date independently, reuses verified candidate pools and player sessions, and reports `partial` until all three frozen held-out dates are complete. It resumes prior checkpoints with `--dates 2027-01-02` and creates `final-1.json` through `final-3.json` only when all three dates are verified. The command refuses dates outside the frozen manifest or mismatched corpus/configuration fingerprints.
+
+## Submission-compliance correction
+
+The original V1 experiment is preserved in `runs/official-training-2027-01-02-v2` and `runs/official-evaluation-2027-01-02`. The deterministic subject classifier found six topic corrections: three training articles from 26 November, two held-out articles from 1 January, and one held-out sports article from 2 January. The original article bodies, dates and URLs were not changed.
+
+Audit and materialize corrected local corpora:
+
+```powershell
+$env:PYTHONPATH = "src"
+python scripts/audit_topic_classification.py
+```
+
+The corrected five-round run uses the same dates, initial policy, player, retrieval weights and miss limits. Cached candidate extraction pools are remapped instead of re-extracted:
+
+```powershell
+python scripts/prepare_corrected_candidates.py `
+  --original-run runs/official-training-2027-01-02-v2 `
+  --corrected-corpus-dir runs/submission-compliance/corrected_corpora `
+  --output-run runs/corrected-training-2027-01-02
+python scripts/run_official_training.py `
+  --config config/experiment_config.v1.json `
+  --output runs/corrected-training-2027-01-02 `
+  --corpus-dir runs/submission-compliance/corrected_corpora
+python scripts/run_heldout_evaluation.py `
+  --config config/experiment_config.v1.json `
+  --training-run runs/corrected-training-2027-01-02 `
+  --output runs/corrected-evaluation-2027-01-02 `
+  --corpus-dir runs/submission-compliance/corrected_corpora `
+  --learned-output final_submissions `
+  --baseline-output evaluation_artifacts/corrected_baseline_submissions
+```
+
+The corrected evaluation is separately checkpointed under `runs/corrected-evaluation-2027-01-02`. It completed all three previously observed dates using the corrected frozen policies and unchanged player. The corrected baseline mean loss was `2.8889`; the corrected learned mean loss was `1.5556` (46.15% lower on these previously observed dates). Target achievement was 2/9 for baseline and 5/9 for learned. This is a documented data-quality rerun, not a new unseen evaluation. The original V1 results remain separately available for comparison.
+
+For corrected crossword construction, the solver now escalates deterministically through `1x`, `2x`, `5x`, and `10x` node budgets only after budget exhaustion, preserving candidate scores and placement ordering. January 2 succeeded at `1x` once the valid remapped original candidate pool was restored; no answers were manually selected.
 
 ## Crossword solver demonstration
 

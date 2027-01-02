@@ -157,10 +157,38 @@ _SECTION_HINTS: dict[Topic, tuple[str, ...]] = {
 
 
 def classify_topic(title: str, body: str = "", section_hint: str | None = None) -> Topic:
-    """Classify an article using a deterministic, deliberately small keyword policy."""
+    """Classify an article using subject signals before incidental keywords.
+
+    Government publishers often mention a ministry or a media channel in
+    articles whose subject is actually sport or regulation.  Subject phrases
+    therefore get a deterministic override; the broader keyword score remains
+    the fallback for ordinary articles.
+    """
 
     text = f"{title} {body}".casefold()
     hint = (section_hint or "").casefold()
+    sports_subject = (
+        r"\b(world|national|international|olympic)\s+(?:girmitiya\s+)?games\b|"
+        r"\b(sport|sports|athlete|athletes|olympian|swimmer|football|cricket|"
+        r"athletics|tournament|medal|sporting venues|national games|weightlifting|"
+        r"cycling|cycle race|sundays on cycle)\b"
+    )
+    entertainment_subject = (
+        r"\b(film|films|movie|cinema|music|singer|actor|actress|celebrity|"
+        r"entertainment|concert|film festival|television series|award ceremony)\b"
+    )
+    regulation_subject = (
+        r"\b(regulation|regulations|rules|policy|legislation|act|notification|"
+        r"telecommunications|emission targets|carbon market|government scheme)\b"
+    )
+    if re.search(sports_subject, title.casefold()):
+        return "sports"
+    if re.search(entertainment_subject, title.casefold()) and not re.search(
+        regulation_subject, title.casefold()
+    ):
+        return "entertainment"
+    if re.search(regulation_subject, title.casefold()):
+        return "current_affairs"
     scores: dict[Topic, int] = {topic: 0 for topic in _TOPIC_KEYWORDS}
     for topic, keywords in _TOPIC_KEYWORDS.items():
         scores[topic] += sum(

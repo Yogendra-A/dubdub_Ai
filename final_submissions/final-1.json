@@ -1,13 +1,13 @@
 {
-  "puzzle_id": "learned-date-01",
+  "puzzle_id": "final-1",
   "news_date": "2026-12-31",
   "grid": [
-    "S########",
-    "H#####Q#Y",
-    "A#I##PUNE",
-    "R#I#V#A#A",
-    "MISSION#R",
-    "A#F#K#T#S",
+    "S#Y######",
+    "H#E###Q#M",
+    "A#A##PUNE",
+    "R#R#V#A#I",
+    "MISSION#T",
+    "A###K#T#Y",
     "####S#U##",
     "DELHI#M##",
     "####T####"
@@ -19,7 +19,7 @@
       "row": 1,
       "col": 1,
       "answer": "SHARMA",
-      "clue": "This former Supreme Court judge assumed the chairship of the Delimitation Commission at a formal ceremony.",
+      "clue": "This former Supreme Court judge assumed the chairship of the Delimitation Commission at Nirvachan Sadan.",
       "topic": "current_affairs",
       "source": {
         "title": "Justice Satish Chandra Sharma (Retd.) assumes Chairship of the Delimitation Commission",
@@ -30,24 +30,10 @@
     {
       "id": "2D",
       "direction": "down",
-      "row": 2,
-      "col": 7,
-      "answer": "QUANTUM",
-      "clue": "The government is accelerating India's technological capabilities in computing through a multi-billion rupee national initiative focused on this domain.",
-      "topic": "current_affairs",
-      "source": {
-        "title": "Government Accelerates India\u2019s Quantum Computing Capabilities Through \u20b96,003.65 Crore National Quantum Mission",
-        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2357688&lang=2&reg=48",
-        "published_date": "2026-12-31"
-      }
-    },
-    {
-      "id": "3D",
-      "direction": "down",
-      "row": 2,
-      "col": 9,
+      "row": 1,
+      "col": 3,
       "answer": "YEARS",
-      "clue": "The newly constituted Delimitation Commission has a specified term duration of this many units from its notification date.",
+      "clue": "The newly constituted Delimitation Commission under the Delimitation Act has a term spanning this duration.",
       "topic": "current_affairs",
       "source": {
         "title": "Justice Satish Chandra Sharma (Retd.) assumes Chairship of the Delimitation Commission",
@@ -56,16 +42,30 @@
       }
     },
     {
-      "id": "4D",
+      "id": "3D",
       "direction": "down",
-      "row": 3,
-      "col": 3,
-      "answer": "IISF",
-      "clue": "BRIC-IBSD organised a curtain-raiser programme for this major upcoming science festival scheduled for early 2027.",
+      "row": 2,
+      "col": 7,
+      "answer": "QUANTUM",
+      "clue": "This technology field is being accelerated through a multi-billion rupee national initiative focused on computing capabilities.",
       "topic": "current_affairs",
       "source": {
-        "title": "BRIC-IBSD Organises Curtain Raiser for India International Science Festival 2026",
-        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2357815&lang=2&reg=48",
+        "title": "Government Accelerates India\u2019s Quantum Computing Capabilities Through \u20b96,003.65 Crore National Quantum Mission",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2357688&lang=2&reg=48",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 2,
+      "col": 9,
+      "answer": "MEITY",
+      "clue": "This ministry approved the IndiaAI Mission with a substantial outlay to strengthen the deep tech startup ecosystem.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Government Strengthens Deep Tech Startup Ecosystem",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2357696&lang=2&reg=48",
         "published_date": "2026-12-31"
       }
     },
@@ -75,7 +75,7 @@
       "row": 3,
       "col": 6,
       "answer": "PUNE",
-      "clue": "The science festival for 2026 is scheduled to be held in this city alongside partner campuses like CSIR-NCL and IISER.",
+      "clue": "This city hosts the National Centre for Cell Science alongside partner campuses like IISER and IITM for an upcoming science festival.",
       "topic": "current_affairs",
       "source": {
         "title": "BRIC-IBSD Organises Curtain Raiser for India International Science Festival 2026",
@@ -89,7 +89,7 @@
       "row": 4,
       "col": 5,
       "answer": "VIKSIT",
-      "clue": "The unveiled 2027 Government of India Calendar showcases progress and aspirations toward this vision by 2047.",
+      "clue": "The unveiled 2027 government calendar showcases collective efforts shaping the country's progress towards this vision by 2047.",
       "topic": "current_affairs",
       "source": {
         "title": "Union Minister for Information & Broadcasting Shri Ashwini Vaishnaw Unveils Government of India Calendar 2027",
@@ -103,7 +103,7 @@
       "row": 5,
       "col": 1,
       "answer": "MISSION",
-      "clue": "The Central Government established a national initiative backed by \u20b96,003.65 Crore to accelerate computing capabilities.",
+      "clue": "This government-backed national initiative with a massive financial outlay aims to build capabilities in emerging technologies.",
       "topic": "current_affairs",
       "source": {
         "title": "Government Accelerates India\u2019s Quantum Computing Capabilities Through \u20b96,003.65 Crore National Quantum Mission",
@@ -117,7 +117,7 @@
       "row": 8,
       "col": 1,
       "answer": "DELHI",
-      "clue": "The formal ceremony for assuming the Delimitation Commission chairship took place at Nirvachan Sadan in this city.",
+      "clue": "The formal ceremony for the Delimitation Commission chairship took place at Nirvachan Sadan in this city.",
       "topic": "current_affairs",
       "source": {
         "title": "Justice Satish Chandra Sharma (Retd.) assumes Chairship of the Delimitation Commission",
@@ -135,12 +135,12 @@
           "guess": "SATISH"
         },
         {
-          "word": "6D",
-          "guess": "REVIEW"
+          "word": "8A",
+          "guess": "INDIA"
         },
         {
-          "word": "4D",
-          "guess": "BRIC"
+          "word": "2D",
+          "guess": "NEWLY"
         }
       ],
       "gave_up": true,
@@ -154,16 +154,16 @@
           "guess": "SATISH"
         },
         {
-          "word": "6D",
-          "guess": "REVIEW"
+          "word": "8A",
+          "guess": "INDIA"
+        },
+        {
+          "word": "2D",
+          "guess": "NEWLY"
         },
         {
           "word": "4D",
-          "guess": "BRIC"
-        },
-        {
-          "word": "8A",
-          "guess": "INDIA"
+          "guess": "CRORE"
         }
       ],
       "gave_up": true,
@@ -177,36 +177,36 @@
           "guess": "FORMAL"
         },
         {
-          "word": "6D",
-          "guess": "BHARAT"
-        },
-        {
-          "word": "4D",
-          "guess": "BRIC"
-        },
-        {
           "word": "8A",
           "guess": "COURT"
         },
         {
+          "word": "2D",
+          "guess": "UNDER"
+        },
+        {
+          "word": "4D",
+          "guess": "MEITY"
+        },
+        {
           "word": "5A",
-          "guess": "BRIC"
+          "guess": "PUNE"
+        },
+        {
+          "word": "3D",
+          "guess": "QUANTUM"
         },
         {
           "word": "7A",
           "guess": "MISSION"
         },
         {
-          "word": "2D",
-          "guess": "BIONEST"
-        },
-        {
-          "word": "3D",
-          "guess": "UNDER"
+          "word": "6D",
+          "guess": "VIKSIT"
         }
       ],
       "gave_up": false,
-      "words_solved": 1
+      "words_solved": 5
     }
   ]
 }

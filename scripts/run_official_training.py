@@ -20,6 +20,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=Path("config/experiment_config.v1.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--corpus-dir", type=Path, default=Path("data/real"))
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
 
@@ -51,7 +52,7 @@ def main() -> int:
     runner = TrainingRunner(
         experiment,
         corpus_loader=lambda news_date: load_corpus_json(
-            Path(f"data/real/{news_date.isoformat()}.json")
+            args.corpus_dir / f"{news_date.isoformat()}.json"
         ),
         creator_factory=lambda policy: Creator(config=creator_config, adaptive_policy=policy),
         player_factory=DeterministicRetrievalPlayer,

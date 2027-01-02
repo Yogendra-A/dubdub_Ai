@@ -1,18 +1,2214 @@
 {
-  "status": "official_training_complete",
-  "source_run": "runs/official-training-2027-01-02-v2",
+  "status": "training_complete",
+  "source_run": "runs\\corrected-training-2027-01-02",
   "rounds": [
-    {"round": 1, "date": "2026-11-24", "mean_calibration_loss": 1.0, "global_difficulty": "0.50 -> 0.45"},
-    {"round": 2, "date": "2026-11-25", "mean_calibration_loss": 0.3333333333333333, "global_difficulty": "0.45 -> 0.45"},
-    {"round": 3, "date": "2026-11-26", "mean_calibration_loss": 3.0, "global_difficulty": "0.45 -> 0.40"},
-    {"round": 4, "date": "2026-11-28", "mean_calibration_loss": 0.0, "global_difficulty": "0.40 -> 0.40"},
-    {"round": 5, "date": "2026-11-29", "mean_calibration_loss": 0.6666666666666666, "global_difficulty": "0.40 -> 0.40"}
-  ],
-  "heldout_policy_updates": false,
-  "final_evaluation_status": "complete_three_date_evaluation",
-  "heldout_evaluation": {
-    "dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
-    "policy_updates": false,
-    "artifacts": "runs/official-evaluation-2027-01-02"
-  }
+    {
+      "round": 1,
+      "news_date": "2026-11-24",
+      "persona_scores": {
+        "sports_fan": 4,
+        "entertainment_fan": 2,
+        "current_affairs_fan": 4
+      },
+      "persona_calibration_loss": {
+        "sports_fan": 1,
+        "entertainment_fan": 3,
+        "current_affairs_fan": 1
+      },
+      "mean_calibration_loss": 1.6666666666666667,
+      "policy_before": {
+        "round_number": 0,
+        "global_difficulty": 0.5,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "policy_after": {
+        "round_number": 1,
+        "global_difficulty": 0.45,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "parameters_changed": [
+        {
+          "parameter": "global_difficulty",
+          "previous": 0.5,
+          "updated": 0.45,
+          "explanation": "explicit two-persona majority calibration rule"
+        }
+      ],
+      "feature_statistic_updates": [
+        {
+          "persona": "sports_fan",
+          "feature": "topic:current_affairs",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.6,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:true",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.73376,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:medium",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.384,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "clue:moderate",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.495749,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "topic:entertainment",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.474778,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:short",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.456,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:false",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.256,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:long",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.68,
+            "solve_rate": 0.68,
+            "observation_count": 2,
+            "attempted_count": 2,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:current_affairs",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.4,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:true",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.29184,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:medium",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.456,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "clue:moderate",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.850578,
+            "solve_rate": 0.386778,
+            "observation_count": 8,
+            "attempted_count": 7,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:entertainment",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.829606,
+            "solve_rate": 0.412992,
+            "observation_count": 7,
+            "attempted_count": 6,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:short",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.584,
+            "solve_rate": 0.32,
+            "observation_count": 3,
+            "attempted_count": 2,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:false",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.616,
+            "solve_rate": 0.52,
+            "observation_count": 3,
+            "attempted_count": 2,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:long",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.68,
+            "solve_rate": 0.48,
+            "observation_count": 2,
+            "attempted_count": 2,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:current_affairs",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.6,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:true",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.73376,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:medium",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.384,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "clue:moderate",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.495749,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:entertainment",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.474778,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:short",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.456,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:false",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.256,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:long",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.68,
+            "solve_rate": 0.68,
+            "observation_count": 2,
+            "attempted_count": 2,
+            "solved_count": 2
+          }
+        }
+      ],
+      "explanation": [
+        "explicit two-persona majority calibration rule"
+      ]
+    },
+    {
+      "round": 2,
+      "news_date": "2026-11-25",
+      "persona_scores": {
+        "sports_fan": 1,
+        "entertainment_fan": 8,
+        "current_affairs_fan": 3
+      },
+      "persona_calibration_loss": {
+        "sports_fan": 4,
+        "entertainment_fan": 2,
+        "current_affairs_fan": 2
+      },
+      "mean_calibration_loss": 2.6666666666666665,
+      "policy_before": {
+        "round_number": 1,
+        "global_difficulty": 0.45,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "policy_after": {
+        "round_number": 2,
+        "global_difficulty": 0.4,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "parameters_changed": [
+        {
+          "parameter": "global_difficulty",
+          "previous": 0.45,
+          "updated": 0.4,
+          "explanation": "explicit two-persona majority calibration rule"
+        }
+      ],
+      "feature_statistic_updates": [
+        {
+          "persona": "sports_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.73376,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 4
+          },
+          "after": {
+            "attempt_rate": 0.572891,
+            "solve_rate": 0.629606,
+            "observation_count": 9,
+            "attempted_count": 7,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.384,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.567142,
+            "solve_rate": 0.40576,
+            "observation_count": 7,
+            "attempted_count": 5,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.495749,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 4
+          },
+          "after": {
+            "attempt_rate": 0.691578,
+            "solve_rate": 0.244366,
+            "observation_count": 16,
+            "attempted_count": 13,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.474778,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.688059,
+            "solve_rate": 0.237495,
+            "observation_count": 15,
+            "attempted_count": 12,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.456,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.868928,
+            "solve_rate": 0.233472,
+            "observation_count": 6,
+            "attempted_count": 6,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.256,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.792742,
+            "solve_rate": 0.131072,
+            "observation_count": 7,
+            "attempted_count": 6,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.68,
+            "solve_rate": 0.68,
+            "observation_count": 2,
+            "attempted_count": 2,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.544,
+            "solve_rate": 0.68,
+            "observation_count": 3,
+            "attempted_count": 2,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.29184,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.932891,
+            "solve_rate": 0.709938,
+            "observation_count": 9,
+            "attempted_count": 9,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.456,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.777178,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.850578,
+            "solve_rate": 0.386778,
+            "observation_count": 8,
+            "attempted_count": 7,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.974931,
+            "solve_rate": 0.897118,
+            "observation_count": 16,
+            "attempted_count": 15,
+            "solved_count": 10
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.829606,
+            "solve_rate": 0.412992,
+            "observation_count": 7,
+            "attempted_count": 6,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.971413,
+            "solve_rate": 0.901517,
+            "observation_count": 15,
+            "attempted_count": 14,
+            "solved_count": 10
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.584,
+            "solve_rate": 0.32,
+            "observation_count": 3,
+            "attempted_count": 2,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.787008,
+            "solve_rate": 0.65184,
+            "observation_count": 6,
+            "attempted_count": 5,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.616,
+            "solve_rate": 0.52,
+            "observation_count": 3,
+            "attempted_count": 2,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.842714,
+            "solve_rate": 0.803392,
+            "observation_count": 7,
+            "attempted_count": 6,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.68,
+            "solve_rate": 0.48,
+            "observation_count": 2,
+            "attempted_count": 2,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.584,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.73376,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 4
+          },
+          "after": {
+            "attempt_rate": 0.932891,
+            "solve_rate": 0.762948,
+            "observation_count": 9,
+            "attempted_count": 9,
+            "solved_count": 7
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.384,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.459686,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.495749,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 4
+          },
+          "after": {
+            "attempt_rate": 0.985926,
+            "solve_rate": 0.367035,
+            "observation_count": 16,
+            "attempted_count": 16,
+            "solved_count": 7
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.474778,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.982408,
+            "solve_rate": 0.363518,
+            "observation_count": 15,
+            "attempted_count": 15,
+            "solved_count": 6
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.456,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.868928,
+            "solve_rate": 0.233472,
+            "observation_count": 6,
+            "attempted_count": 6,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.256,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.104858,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.68,
+            "solve_rate": 0.68,
+            "observation_count": 2,
+            "attempted_count": 2,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.744,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 3
+          }
+        }
+      ],
+      "explanation": [
+        "explicit two-persona majority calibration rule"
+      ]
+    },
+    {
+      "round": 3,
+      "news_date": "2026-11-26",
+      "persona_scores": {
+        "sports_fan": 0,
+        "entertainment_fan": 0,
+        "current_affairs_fan": 0
+      },
+      "persona_calibration_loss": {
+        "sports_fan": 5,
+        "entertainment_fan": 5,
+        "current_affairs_fan": 5
+      },
+      "mean_calibration_loss": 5.0,
+      "policy_before": {
+        "round_number": 2,
+        "global_difficulty": 0.4,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "policy_after": {
+        "round_number": 3,
+        "global_difficulty": 0.35,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "parameters_changed": [
+        {
+          "parameter": "global_difficulty",
+          "previous": 0.4,
+          "updated": 0.35,
+          "explanation": "explicit two-persona majority calibration rule"
+        }
+      ],
+      "feature_statistic_updates": [
+        {
+          "persona": "sports_fan",
+          "feature": "topic:current_affairs",
+          "before": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.6,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.40576,
+            "solve_rate": 0.48,
+            "observation_count": 5,
+            "attempted_count": 2,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.572891,
+            "solve_rate": 0.629606,
+            "observation_count": 9,
+            "attempted_count": 7,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.429645,
+            "solve_rate": 0.402948,
+            "observation_count": 14,
+            "attempted_count": 9,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.567142,
+            "solve_rate": 0.40576,
+            "observation_count": 7,
+            "attempted_count": 5,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.392302,
+            "solve_rate": 0.324608,
+            "observation_count": 11,
+            "attempted_count": 6,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.691578,
+            "solve_rate": 0.244366,
+            "observation_count": 16,
+            "attempted_count": 13,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.456456,
+            "solve_rate": 0.125115,
+            "observation_count": 24,
+            "attempted_count": 16,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.688059,
+            "solve_rate": 0.237495,
+            "observation_count": 15,
+            "attempted_count": 12,
+            "solved_count": 4
+          },
+          "after": {
+            "attempt_rate": 0.680286,
+            "solve_rate": 0.151997,
+            "observation_count": 18,
+            "attempted_count": 14,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.868928,
+            "solve_rate": 0.233472,
+            "observation_count": 6,
+            "attempted_count": 6,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.149422,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.792742,
+            "solve_rate": 0.131072,
+            "observation_count": 7,
+            "attempted_count": 6,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.605884,
+            "solve_rate": 0.104858,
+            "observation_count": 10,
+            "attempted_count": 7,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.544,
+            "solve_rate": 0.68,
+            "observation_count": 3,
+            "attempted_count": 2,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.34816,
+            "solve_rate": 0.68,
+            "observation_count": 5,
+            "attempted_count": 2,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "topic:sports",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.4,
+            "solve_rate": 0.5,
+            "observation_count": 1,
+            "attempted_count": 0,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:current_affairs",
+          "before": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.4,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.40576,
+            "solve_rate": 0.32,
+            "observation_count": 5,
+            "attempted_count": 2,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.932891,
+            "solve_rate": 0.709938,
+            "observation_count": 9,
+            "attempted_count": 9,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.65001,
+            "solve_rate": 0.363488,
+            "observation_count": 14,
+            "attempted_count": 12,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.777178,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.52665,
+            "solve_rate": 0.621742,
+            "observation_count": 11,
+            "attempted_count": 8,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.974931,
+            "solve_rate": 0.897118,
+            "observation_count": 16,
+            "attempted_count": 15,
+            "solved_count": 10
+          },
+          "after": {
+            "attempt_rate": 0.569531,
+            "solve_rate": 0.367459,
+            "observation_count": 24,
+            "attempted_count": 19,
+            "solved_count": 10
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.971413,
+            "solve_rate": 0.901517,
+            "observation_count": 15,
+            "attempted_count": 14,
+            "solved_count": 10
+          },
+          "after": {
+            "attempt_rate": 0.825363,
+            "solve_rate": 0.576971,
+            "observation_count": 18,
+            "attempted_count": 16,
+            "solved_count": 10
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.787008,
+            "solve_rate": 0.65184,
+            "observation_count": 6,
+            "attempted_count": 5,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.863685,
+            "solve_rate": 0.417178,
+            "observation_count": 8,
+            "attempted_count": 7,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.842714,
+            "solve_rate": 0.803392,
+            "observation_count": 7,
+            "attempted_count": 6,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.63147,
+            "solve_rate": 0.642714,
+            "observation_count": 10,
+            "attempted_count": 7,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.584,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.63616,
+            "solve_rate": 0.4672,
+            "observation_count": 5,
+            "attempted_count": 4,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:sports",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.4,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:current_affairs",
+          "before": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.6,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.60576,
+            "solve_rate": 0.384,
+            "observation_count": 5,
+            "attempted_count": 3,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.932891,
+            "solve_rate": 0.762948,
+            "observation_count": 9,
+            "attempted_count": 9,
+            "solved_count": 7
+          },
+          "after": {
+            "attempt_rate": 0.85001,
+            "solve_rate": 0.312503,
+            "observation_count": 14,
+            "attempted_count": 13,
+            "solved_count": 7
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.459686,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.72665,
+            "solve_rate": 0.294199,
+            "observation_count": 11,
+            "attempted_count": 9,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.985926,
+            "solve_rate": 0.367035,
+            "observation_count": 16,
+            "attempted_count": 16,
+            "solved_count": 7
+          },
+          "after": {
+            "attempt_rate": 0.853295,
+            "solve_rate": 0.096216,
+            "observation_count": 24,
+            "attempted_count": 22,
+            "solved_count": 7
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.982408,
+            "solve_rate": 0.363518,
+            "observation_count": 15,
+            "attempted_count": 15,
+            "solved_count": 6
+          },
+          "after": {
+            "attempt_rate": 0.990993,
+            "solve_rate": 0.186121,
+            "observation_count": 18,
+            "attempted_count": 18,
+            "solved_count": 6
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.868928,
+            "solve_rate": 0.233472,
+            "observation_count": 6,
+            "attempted_count": 6,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.149422,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.895142,
+            "solve_rate": 0.104858,
+            "observation_count": 7,
+            "attempted_count": 7,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.818313,
+            "solve_rate": 0.067109,
+            "observation_count": 10,
+            "attempted_count": 9,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.744,
+            "solve_rate": 0.744,
+            "observation_count": 3,
+            "attempted_count": 3,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.47616,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:sports",
+          "before": null,
+          "after": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.4,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 0
+          }
+        }
+      ],
+      "explanation": [
+        "explicit two-persona majority calibration rule"
+      ]
+    },
+    {
+      "round": 4,
+      "news_date": "2026-11-28",
+      "persona_scores": {
+        "sports_fan": 0,
+        "entertainment_fan": 3,
+        "current_affairs_fan": 4
+      },
+      "persona_calibration_loss": {
+        "sports_fan": 5,
+        "entertainment_fan": 2,
+        "current_affairs_fan": 1
+      },
+      "mean_calibration_loss": 2.6666666666666665,
+      "policy_before": {
+        "round_number": 3,
+        "global_difficulty": 0.35,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "policy_after": {
+        "round_number": 4,
+        "global_difficulty": 0.3,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "parameters_changed": [
+        {
+          "parameter": "global_difficulty",
+          "previous": 0.35,
+          "updated": 0.3,
+          "explanation": "explicit two-persona majority calibration rule"
+        }
+      ],
+      "feature_statistic_updates": [
+        {
+          "persona": "sports_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.429645,
+            "solve_rate": 0.402948,
+            "observation_count": 14,
+            "attempted_count": 9,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.340786,
+            "solve_rate": 0.322358,
+            "observation_count": 19,
+            "attempted_count": 10,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.392302,
+            "solve_rate": 0.324608,
+            "observation_count": 11,
+            "attempted_count": 6,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.200859,
+            "solve_rate": 0.324608,
+            "observation_count": 14,
+            "attempted_count": 6,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.456456,
+            "solve_rate": 0.125115,
+            "observation_count": 24,
+            "attempted_count": 16,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.354546,
+            "solve_rate": 0.064059,
+            "observation_count": 32,
+            "attempted_count": 19,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.680286,
+            "solve_rate": 0.151997,
+            "observation_count": 18,
+            "attempted_count": 14,
+            "solved_count": 4
+          },
+          "after": {
+            "attempt_rate": 0.525316,
+            "solve_rate": 0.097278,
+            "observation_count": 23,
+            "attempted_count": 16,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.149422,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.746313,
+            "solve_rate": 0.119538,
+            "observation_count": 10,
+            "attempted_count": 9,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.605884,
+            "solve_rate": 0.104858,
+            "observation_count": 10,
+            "attempted_count": 7,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.598213,
+            "solve_rate": 0.067109,
+            "observation_count": 13,
+            "attempted_count": 9,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.34816,
+            "solve_rate": 0.68,
+            "observation_count": 5,
+            "attempted_count": 2,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.466258,
+            "solve_rate": 0.4352,
+            "observation_count": 8,
+            "attempted_count": 4,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "topic:sports",
+          "before": {
+            "attempt_rate": 0.4,
+            "solve_rate": 0.5,
+            "observation_count": 1,
+            "attempted_count": 0,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.3328,
+            "solve_rate": 0.4,
+            "observation_count": 4,
+            "attempted_count": 1,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.65001,
+            "solve_rate": 0.363488,
+            "observation_count": 14,
+            "attempted_count": 12,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.885315,
+            "solve_rate": 0.489028,
+            "observation_count": 19,
+            "attempted_count": 17,
+            "solved_count": 8
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.52665,
+            "solve_rate": 0.621742,
+            "observation_count": 11,
+            "attempted_count": 8,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.757645,
+            "solve_rate": 0.806332,
+            "observation_count": 14,
+            "attempted_count": 11,
+            "solved_count": 8
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.569531,
+            "solve_rate": 0.367459,
+            "observation_count": 24,
+            "attempted_count": 19,
+            "solved_count": 10
+          },
+          "after": {
+            "attempt_rate": 0.927779,
+            "solve_rate": 0.333992,
+            "observation_count": 32,
+            "attempted_count": 27,
+            "solved_count": 13
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.825363,
+            "solve_rate": 0.576971,
+            "observation_count": 18,
+            "attempted_count": 16,
+            "solved_count": 10
+          },
+          "after": {
+            "attempt_rate": 0.942775,
+            "solve_rate": 0.558982,
+            "observation_count": 23,
+            "attempted_count": 21,
+            "solved_count": 13
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.863685,
+            "solve_rate": 0.417178,
+            "observation_count": 8,
+            "attempted_count": 7,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.912758,
+            "solve_rate": 0.266994,
+            "observation_count": 10,
+            "attempted_count": 9,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.63147,
+            "solve_rate": 0.642714,
+            "observation_count": 10,
+            "attempted_count": 7,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.811313,
+            "solve_rate": 0.32907,
+            "observation_count": 13,
+            "attempted_count": 10,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.63616,
+            "solve_rate": 0.4672,
+            "observation_count": 5,
+            "attempted_count": 4,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.813714,
+            "solve_rate": 0.239206,
+            "observation_count": 8,
+            "attempted_count": 7,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:sports",
+          "before": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.4,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.7952,
+            "solve_rate": 0.2048,
+            "observation_count": 4,
+            "attempted_count": 4,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.85001,
+            "solve_rate": 0.312503,
+            "observation_count": 14,
+            "attempted_count": 13,
+            "solved_count": 7
+          },
+          "after": {
+            "attempt_rate": 0.950851,
+            "solve_rate": 0.574722,
+            "observation_count": 19,
+            "attempted_count": 18,
+            "solved_count": 11
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.72665,
+            "solve_rate": 0.294199,
+            "observation_count": 11,
+            "attempted_count": 9,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.860045,
+            "solve_rate": 0.63863,
+            "observation_count": 14,
+            "attempted_count": 12,
+            "solved_count": 6
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.853295,
+            "solve_rate": 0.096216,
+            "observation_count": 24,
+            "attempted_count": 22,
+            "solved_count": 7
+          },
+          "after": {
+            "attempt_rate": 0.975387,
+            "solve_rate": 0.370405,
+            "observation_count": 32,
+            "attempted_count": 30,
+            "solved_count": 11
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:entertainment",
+          "before": {
+            "attempt_rate": 0.990993,
+            "solve_rate": 0.186121,
+            "observation_count": 18,
+            "attempted_count": 18,
+            "solved_count": 6
+          },
+          "after": {
+            "attempt_rate": 0.997048,
+            "solve_rate": 0.430908,
+            "observation_count": 23,
+            "attempted_count": 23,
+            "solved_count": 9
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.149422,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.946313,
+            "solve_rate": 0.09563,
+            "observation_count": 10,
+            "attempted_count": 10,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.818313,
+            "solve_rate": 0.067109,
+            "observation_count": 10,
+            "attempted_count": 9,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.906976,
+            "solve_rate": 0.03436,
+            "observation_count": 13,
+            "attempted_count": 12,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.83616,
+            "solve_rate": 0.47616,
+            "observation_count": 5,
+            "attempted_count": 5,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.443794,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:sports",
+          "before": {
+            "attempt_rate": 0.6,
+            "solve_rate": 0.4,
+            "observation_count": 1,
+            "attempted_count": 1,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.7952,
+            "solve_rate": 0.3648,
+            "observation_count": 4,
+            "attempted_count": 4,
+            "solved_count": 1
+          }
+        }
+      ],
+      "explanation": [
+        "explicit two-persona majority calibration rule"
+      ]
+    },
+    {
+      "round": 5,
+      "news_date": "2026-11-29",
+      "persona_scores": {
+        "sports_fan": 7,
+        "entertainment_fan": 0,
+        "current_affairs_fan": 0
+      },
+      "persona_calibration_loss": {
+        "sports_fan": 1,
+        "entertainment_fan": 5,
+        "current_affairs_fan": 5
+      },
+      "mean_calibration_loss": 3.6666666666666665,
+      "policy_before": {
+        "round_number": 4,
+        "global_difficulty": 0.3,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "policy_after": {
+        "round_number": 5,
+        "global_difficulty": 0.25,
+        "clue_directness": "moderate",
+        "learning_rate": 0.2,
+        "step_size": 0.05
+      },
+      "parameters_changed": [
+        {
+          "parameter": "global_difficulty",
+          "previous": 0.3,
+          "updated": 0.25,
+          "explanation": "explicit two-persona majority calibration rule"
+        }
+      ],
+      "feature_statistic_updates": [
+        {
+          "persona": "sports_fan",
+          "feature": "topic:current_affairs",
+          "before": {
+            "attempt_rate": 0.40576,
+            "solve_rate": 0.48,
+            "observation_count": 5,
+            "attempted_count": 2,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.695749,
+            "solve_rate": 0.57376,
+            "observation_count": 8,
+            "attempted_count": 5,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.340786,
+            "solve_rate": 0.322358,
+            "observation_count": 19,
+            "attempted_count": 10,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.861753,
+            "solve_rate": 0.755488,
+            "observation_count": 26,
+            "attempted_count": 17,
+            "solved_count": 11
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.200859,
+            "solve_rate": 0.324608,
+            "observation_count": 14,
+            "attempted_count": 6,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.672672,
+            "solve_rate": 0.723359,
+            "observation_count": 18,
+            "attempted_count": 10,
+            "solved_count": 6
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.354546,
+            "solve_rate": 0.064059,
+            "observation_count": 32,
+            "attempted_count": 19,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.89171,
+            "solve_rate": 0.761054,
+            "observation_count": 40,
+            "attempted_count": 27,
+            "solved_count": 12
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.746313,
+            "solve_rate": 0.119538,
+            "observation_count": 10,
+            "attempted_count": 9,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.83764,
+            "solve_rate": 0.276504,
+            "observation_count": 12,
+            "attempted_count": 11,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.598213,
+            "solve_rate": 0.067109,
+            "observation_count": 13,
+            "attempted_count": 9,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.67857,
+            "solve_rate": 0.253687,
+            "observation_count": 14,
+            "attempted_count": 10,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.466258,
+            "solve_rate": 0.4352,
+            "observation_count": 8,
+            "attempted_count": 4,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.658405,
+            "solve_rate": 0.638528,
+            "observation_count": 10,
+            "attempted_count": 6,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "sports_fan",
+          "feature": "topic:sports",
+          "before": {
+            "attempt_rate": 0.3328,
+            "solve_rate": 0.4,
+            "observation_count": 4,
+            "attempted_count": 1,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.781372,
+            "solve_rate": 0.803392,
+            "observation_count": 9,
+            "attempted_count": 6,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:current_affairs",
+          "before": {
+            "attempt_rate": 0.40576,
+            "solve_rate": 0.32,
+            "observation_count": 5,
+            "attempted_count": 2,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.367749,
+            "solve_rate": 0.256,
+            "observation_count": 8,
+            "attempted_count": 3,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.885315,
+            "solve_rate": 0.489028,
+            "observation_count": 19,
+            "attempted_count": 17,
+            "solved_count": 8
+          },
+          "after": {
+            "attempt_rate": 0.497985,
+            "solve_rate": 0.250382,
+            "observation_count": 26,
+            "attempted_count": 20,
+            "solved_count": 8
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.757645,
+            "solve_rate": 0.806332,
+            "observation_count": 14,
+            "attempted_count": 11,
+            "solved_count": 8
+          },
+          "after": {
+            "attempt_rate": 0.438331,
+            "solve_rate": 0.645066,
+            "observation_count": 18,
+            "attempted_count": 12,
+            "solved_count": 8
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.927779,
+            "solve_rate": 0.333992,
+            "observation_count": 32,
+            "attempted_count": 27,
+            "solved_count": 13
+          },
+          "after": {
+            "attempt_rate": 0.605511,
+            "solve_rate": 0.136803,
+            "observation_count": 40,
+            "attempted_count": 31,
+            "solved_count": 13
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.912758,
+            "solve_rate": 0.266994,
+            "observation_count": 10,
+            "attempted_count": 9,
+            "solved_count": 3
+          },
+          "after": {
+            "attempt_rate": 0.944165,
+            "solve_rate": 0.170876,
+            "observation_count": 12,
+            "attempted_count": 11,
+            "solved_count": 3
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.811313,
+            "solve_rate": 0.32907,
+            "observation_count": 13,
+            "attempted_count": 10,
+            "solved_count": 5
+          },
+          "after": {
+            "attempt_rate": 0.84905,
+            "solve_rate": 0.263256,
+            "observation_count": 14,
+            "attempted_count": 11,
+            "solved_count": 5
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.813714,
+            "solve_rate": 0.239206,
+            "observation_count": 8,
+            "attempted_count": 7,
+            "solved_count": 2
+          },
+          "after": {
+            "attempt_rate": 0.720777,
+            "solve_rate": 0.191365,
+            "observation_count": 10,
+            "attempted_count": 8,
+            "solved_count": 2
+          }
+        },
+        {
+          "persona": "entertainment_fan",
+          "feature": "topic:sports",
+          "before": {
+            "attempt_rate": 0.7952,
+            "solve_rate": 0.2048,
+            "observation_count": 4,
+            "attempted_count": 4,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.690971,
+            "solve_rate": 0.104858,
+            "observation_count": 9,
+            "attempted_count": 7,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:current_affairs",
+          "before": {
+            "attempt_rate": 0.60576,
+            "solve_rate": 0.384,
+            "observation_count": 5,
+            "attempted_count": 3,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.670149,
+            "solve_rate": 0.24576,
+            "observation_count": 8,
+            "attempted_count": 5,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:true",
+          "before": {
+            "attempt_rate": 0.950851,
+            "solve_rate": 0.574722,
+            "observation_count": 19,
+            "attempted_count": 18,
+            "solved_count": 11
+          },
+          "after": {
+            "attempt_rate": 0.724157,
+            "solve_rate": 0.188325,
+            "observation_count": 26,
+            "attempted_count": 23,
+            "solved_count": 11
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:medium",
+          "before": {
+            "attempt_rate": 0.860045,
+            "solve_rate": 0.63863,
+            "observation_count": 14,
+            "attempted_count": 12,
+            "solved_count": 6
+          },
+          "after": {
+            "attempt_rate": 0.742674,
+            "solve_rate": 0.326978,
+            "observation_count": 18,
+            "attempted_count": 15,
+            "solved_count": 6
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "clue:moderate",
+          "before": {
+            "attempt_rate": 0.975387,
+            "solve_rate": 0.370405,
+            "observation_count": 32,
+            "attempted_count": 30,
+            "solved_count": 11
+          },
+          "after": {
+            "attempt_rate": 0.783442,
+            "solve_rate": 0.097099,
+            "observation_count": 40,
+            "attempted_count": 36,
+            "solved_count": 11
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:short",
+          "before": {
+            "attempt_rate": 0.946313,
+            "solve_rate": 0.09563,
+            "observation_count": 10,
+            "attempted_count": 10,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.96564,
+            "solve_rate": 0.061203,
+            "observation_count": 12,
+            "attempted_count": 12,
+            "solved_count": 1
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "headline:false",
+          "before": {
+            "attempt_rate": 0.906976,
+            "solve_rate": 0.03436,
+            "observation_count": 13,
+            "attempted_count": 12,
+            "solved_count": 0
+          },
+          "after": {
+            "attempt_rate": 0.925581,
+            "solve_rate": 0.027488,
+            "observation_count": 14,
+            "attempted_count": 13,
+            "solved_count": 0
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "length:long",
+          "before": {
+            "attempt_rate": 0.916114,
+            "solve_rate": 0.443794,
+            "observation_count": 8,
+            "attempted_count": 8,
+            "solved_count": 4
+          },
+          "after": {
+            "attempt_rate": 0.786313,
+            "solve_rate": 0.355035,
+            "observation_count": 10,
+            "attempted_count": 9,
+            "solved_count": 4
+          }
+        },
+        {
+          "persona": "current_affairs_fan",
+          "feature": "topic:sports",
+          "before": {
+            "attempt_rate": 0.7952,
+            "solve_rate": 0.3648,
+            "observation_count": 4,
+            "attempted_count": 4,
+            "solved_count": 1
+          },
+          "after": {
+            "attempt_rate": 0.772891,
+            "solve_rate": 0.149422,
+            "observation_count": 9,
+            "attempted_count": 8,
+            "solved_count": 1
+          }
+        }
+      ],
+      "explanation": [
+        "explicit two-persona majority calibration rule"
+      ]
+    }
+  ]
 }

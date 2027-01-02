@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "baseline-date-02",
+  "news_date": "2027-01-01",
+  "grid": [
+    "G####ICM#",
+    "U###J#C##",
+    "Y###ACT##",
+    "A###N#S##",
+    "NAGPUR#S#",
+    "A###A##T#",
+    "####RULES",
+    "####Y##E#",
+    "#######L#"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 1,
+      "answer": "GUYANA",
+      "clue": "The home country of Olympian swimmer Aleka Persaud, who is in the limelight as Kolkata gears up for the inaugural World Girmitiya Games.",
+      "topic": "sports",
+      "source": {
+        "title": "Guyana\u2019s Olympian Swimmer Aleka Persaud in Limelight as Kolkata Gears Up for Inaugural World Girmitiya Games",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358299&lang=2&reg=48",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "2A",
+      "direction": "across",
+      "row": 1,
+      "col": 6,
+      "answer": "ICM",
+      "clue": "The broader market mechanism whose compliance framework now includes obligated entities from the iron and steel sector.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Government notifies Greenhouse Gas Emission Intensity Targets for Iron and Steel Sector, further aligning India's Industrial Growth with its Net-zero Pathway",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358019&lang=2&reg=48",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 1,
+      "col": 7,
+      "answer": "CCTS",
+      "clue": "A compliance mechanism framework under which emission intensity targets were notified for 255 obligated entities.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Government notifies Greenhouse Gas Emission Intensity Targets for Iron and Steel Sector, further aligning India's Industrial Growth with its Net-zero Pathway",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358019&lang=2&reg=48",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 2,
+      "col": 5,
+      "answer": "JANUARY",
+      "clue": "The month in 2027 when the 21st Rozgar Mela distributed over 71,000 appointment letters via video conferencing.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Under 21st Rozgar Mela, PM to distribute over 71,000 appointment letters to the newly appointed youth on 2nd January",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358103&lang=1&reg=3",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "5A",
+      "direction": "across",
+      "row": 3,
+      "col": 5,
+      "answer": "ACT",
+      "clue": "This pathbreaking legislation passed by Parliament in 2023 replaced an archaic 1885 law concerning telecommunications.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Government Notifies the Telecommunications (Television, Radio and Associated Services) Rules 2026",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358054&lang=2&reg=48",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "NAGPUR",
+      "clue": "The district whose Zilla Parishad signed an MoA with CSIR-NEERI for a solar-based water treatment plant in Gundhari Pande.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "CSIR-NEERI, Zilla Parishad Nagpur Sign MoA for Solar-Based Water Treatment Plant in Gundhari Pande",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358239&lang=2&reg=48",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "7D",
+      "direction": "down",
+      "row": 5,
+      "col": 8,
+      "answer": "STEEL",
+      "clue": "This industrial sector was recently given greenhouse gas emission intensity targets to align with India's net-zero pathway.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Government notifies Greenhouse Gas Emission Intensity Targets for Iron and Steel Sector, further aligning India's Industrial Growth with its Net-zero Pathway",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358019&lang=2&reg=48",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 7,
+      "col": 5,
+      "answer": "RULES",
+      "clue": "Regulatory provisions for television, radio, and associated services notified following a pathbreaking 2023 legislation.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Government Notifies the Telecommunications (Television, Radio and Associated Services) Rules 2026",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358054&lang=2&reg=48",
+        "published_date": "2027-01-01"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "4D",
+          "guess": "JANUARY"
+        },
+        {
+          "word": "5A",
+          "guess": "AND"
+        },
+        {
+          "word": "8A",
+          "guess": "RADIO"
+        },
+        {
+          "word": "6A",
+          "guess": "NAGPUR"
+        },
+        {
+          "word": "1D",
+          "guess": "GUYANA"
+        },
+        {
+          "word": "3D",
+          "guess": "IRON"
+        },
+        {
+          "word": "2A",
+          "guess": "AND"
+        },
+        {
+          "word": "7D",
+          "guess": "INDIA"
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 3
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "4D",
+          "guess": "JANUARY"
+        },
+        {
+          "word": "5A",
+          "guess": "AND"
+        },
+        {
+          "word": "8A",
+          "guess": "RADIO"
+        },
+        {
+          "word": "6A",
+          "guess": "NAGPUR"
+        },
+        {
+          "word": "1D",
+          "guess": "GUYANA"
+        },
+        {
+          "word": "3D",
+          "guess": "IRON"
+        },
+        {
+          "word": "2A",
+          "guess": "AND"
+        },
+        {
+          "word": "7D",
+          "guess": "INDIA"
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 3
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "4D",
+          "guess": "JANUARY"
+        },
+        {
+          "word": "5A",
+          "guess": "ACT"
+        },
+        {
+          "word": "3D",
+          "guess": "CCTS"
+        },
+        {
+          "word": "2A",
+          "guess": "ICM"
+        },
+        {
+          "word": "8A",
+          "guess": "RADIO"
+        },
+        {
+          "word": "6A",
+          "guess": "NAGPUR"
+        },
+        {
+          "word": "1D",
+          "guess": "GUYANA"
+        },
+        {
+          "word": "7D",
+          "guess": "INDIA"
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    }
+  ]
+}
