@@ -73,7 +73,7 @@ python scripts/import_pib_corpus.py --date 2026-12-30 --output data/real/2026-12
 
 The PIB policy permits free reproduction of material on the site without prior approval, requires accurate reproduction and prominent source acknowledgement, and excludes third-party material. The importer records PIB attribution and does not treat linked or embedded third-party material as corpus content.
 
-For the current deadline schedule, the PDF itself specifies relative requirements rather than calendar dates: five distinct training news days and three unseen final news days, including the day before submission. With submission due 3 January 2027, the persisted working manifest uses development on 27 November and 30 December, training on 25–29 December, and held-out evaluation on 31 December, 1 January, and 2 January. Development dates are excluded from training and evaluation, and held-out article bodies must remain unavailable until evaluation. The listed corpora remain pending until releases are actually retrieved and verified.
+For the current deadline schedule, the PDF itself specifies relative requirements rather than calendar dates: five distinct training news days and three unseen final news days, including the day before submission. With submission due 3 January 2027, the persisted working manifest uses development on 27 November and 30 December, training on 25–29 December, and held-out evaluation on 31 December, 1 January, and 2 January. Development dates are excluded from training and evaluation, and held-out article bodies remain unavailable to the experiment until their date is evaluated. All three held-out corpora are now locally retrieved and date-validated.
 
 The importer accepts both the legacy PIB timestamp markup and the current `Posted On:` release layout. The November 27 development cache contains seven verified PIB releases: two sports, three entertainment/IFFI, and two current-affairs articles.
 
@@ -137,7 +137,7 @@ python scripts/run_heldout_evaluation.py `
   --dates 2026-12-31 2027-01-01
 ```
 
-The command checkpoints each baseline and learned date independently, reuses verified candidate pools and player sessions, and reports `partial` until all three frozen held-out dates are complete. After adding `data/real/2027-01-02.json`, rerun the same command with `--dates 2027-01-02`; it resumes prior checkpoints and creates final submissions only when all three dates are verified. The command refuses dates outside the frozen manifest or mismatched corpus/configuration fingerprints.
+The command checkpoints each baseline and learned date independently, reuses verified candidate pools and player sessions, and reports `partial` until all three frozen held-out dates are complete. It resumes prior checkpoints with `--dates 2027-01-02` and creates final submissions only when all three dates are verified. The command refuses dates outside the frozen manifest or mismatched corpus/configuration fingerprints.
 
 ## Crossword solver demonstration
 

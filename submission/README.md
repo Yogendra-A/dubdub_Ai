@@ -1,6 +1,6 @@
 # dubdub AI crossword-engine submission package
 
-This package is prepared from the official V1 experiment. It is not final-ready until the mandatory January 2, 2027 held-out corpus has been acquired and evaluated.
+This package contains the completed official V1 experiment outputs. The held-out run uses three frozen dates and does not update either creator policy during evaluation.
 
 ## Reproduction
 
@@ -23,7 +23,7 @@ python scripts/run_heldout_evaluation.py `
   --dates 2026-12-31 2027-01-01
 ```
 
-After `data/real/2027-01-02.json` is independently acquired and date-validated, resume with:
+To resume or verify January 2:
 
 ```powershell
 python scripts/run_heldout_evaluation.py `
@@ -33,4 +33,6 @@ python scripts/run_heldout_evaluation.py `
   --dates 2027-01-02
 ```
 
-The runner creates final submissions only after all three frozen held-out dates are complete. No January 2 article or final submission JSON is included here because that corpus is currently unavailable.
+The runner skips verified checkpoints and creates the learned-creator files under `final_submissions/` only after all three dates are complete. Baseline files are kept separately under `evaluation_artifacts/baseline_submissions/`. The January 2 corpus is a local ignored cache and is not committed.
+
+The final learned submissions are `final_submissions/final-1.json`, `final-2.json` and `final-3.json`; the corresponding baseline artifacts are in `evaluation_artifacts/baseline_submissions/`.

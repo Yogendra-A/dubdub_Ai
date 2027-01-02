@@ -1,5 +1,5 @@
 {
-  "status": "blocked_pending_january_2_corpus",
+  "status": "complete_official_v1_evaluation",
   "official_config": "config/experiment_config.v1.json",
   "dataset_manifest": "config/dataset_manifest.json",
   "training_run": "runs/official-training-2027-01-02-v2",
@@ -8,13 +8,22 @@
     "runs/official-training-2027-01-02-v2/policies/initial_frozen.json",
     "runs/official-training-2027-01-02-v2/policies/learned_frozen.json"
   ],
-  "available_heldout_dates": ["2026-12-31", "2027-01-01"],
-  "missing_heldout_dates": ["2027-01-02"],
-  "final_submission_jsons": [],
+  "available_heldout_dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
+  "missing_heldout_dates": [],
+  "final_submission_jsons": [
+    "final_submissions/final-1.json",
+    "final_submissions/final-2.json",
+    "final_submissions/final-3.json"
+  ],
+  "baseline_submission_jsons": [
+    "evaluation_artifacts/baseline_submissions/baseline-1.json",
+    "evaluation_artifacts/baseline_submissions/baseline-2.json",
+    "evaluation_artifacts/baseline_submissions/baseline-3.json"
+  ],
   "official_starter_files_unchanged": true,
   "learning_updates_during_heldout": false,
   "notes": [
-    "The January 2 corpus was not substituted with January 1 material or an event invitation.",
-    "Final submission JSONs remain intentionally absent until all three dates are evaluated."
+    "The January 2 corpus was fetched from date-validated PIB release pages and remains an ignored local cache.",
+    "Held-out policies were frozen and no learning updates were applied during evaluation."
   ]
 }

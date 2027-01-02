@@ -109,7 +109,7 @@ def main() -> int:
     )
     partial = _evaluate_dates(runner, args, selected_dates, input_metadata)
     completed = _completed_dates(args.output, evaluation_dates, input_metadata)
-    finalised = set(completed) == set(evaluation_dates)
+    finalised = set(completed) == {item.isoformat() for item in evaluation_dates}
     if finalised:
         summaries = runner.evaluate()
         _copy_submissions(args.output, Path("final_submissions"), "learned")

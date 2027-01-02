@@ -9,5 +9,10 @@
     {"round": 5, "date": "2026-11-29", "mean_calibration_loss": 0.6666666666666666, "global_difficulty": "0.40 -> 0.40"}
   ],
   "heldout_policy_updates": false,
-  "final_evaluation_status": "blocked_pending_january_2_corpus"
+  "final_evaluation_status": "complete_three_date_evaluation",
+  "heldout_evaluation": {
+    "dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
+    "policy_updates": false,
+    "artifacts": "runs/official-evaluation-2027-01-02"
+  }
 }
