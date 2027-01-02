@@ -1,5 +1,5 @@
 {
-  "puzzle_id": "learned-date-01",
+  "puzzle_id": "final-1",
   "news_date": "2026-12-31",
   "grid": [
     "S########",
@@ -36,7 +36,7 @@
       "clue": "The government is accelerating India's technological capabilities in computing through a multi-billion rupee national initiative focused on this domain.",
       "topic": "current_affairs",
       "source": {
-        "title": "Government Accelerates India\u2019s Quantum Computing Capabilities Through \u20b96,003.65 Crore National Quantum Mission",
+        "title": "Government Accelerates India’s Quantum Computing Capabilities Through ₹6,003.65 Crore National Quantum Mission",
         "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2357688&lang=2&reg=48",
         "published_date": "2026-12-31"
       }
@@ -103,10 +103,10 @@
       "row": 5,
       "col": 1,
       "answer": "MISSION",
-      "clue": "The Central Government established a national initiative backed by \u20b96,003.65 Crore to accelerate computing capabilities.",
+      "clue": "The Central Government established a national initiative backed by ₹6,003.65 Crore to accelerate computing capabilities.",
       "topic": "current_affairs",
       "source": {
-        "title": "Government Accelerates India\u2019s Quantum Computing Capabilities Through \u20b96,003.65 Crore National Quantum Mission",
+        "title": "Government Accelerates India’s Quantum Computing Capabilities Through ₹6,003.65 Crore National Quantum Mission",
         "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2357688&lang=2&reg=48",
         "published_date": "2026-12-31"
       }

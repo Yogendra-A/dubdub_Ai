@@ -1,0 +1,18 @@
+{
+  "status": "official_training_complete",
+  "source_run": "runs/official-training-2027-01-02-v2",
+  "rounds": [
+    {"round": 1, "date": "2026-11-24", "mean_calibration_loss": 1.0, "global_difficulty": "0.50 -> 0.45"},
+    {"round": 2, "date": "2026-11-25", "mean_calibration_loss": 0.3333333333333333, "global_difficulty": "0.45 -> 0.45"},
+    {"round": 3, "date": "2026-11-26", "mean_calibration_loss": 3.0, "global_difficulty": "0.45 -> 0.40"},
+    {"round": 4, "date": "2026-11-28", "mean_calibration_loss": 0.0, "global_difficulty": "0.40 -> 0.40"},
+    {"round": 5, "date": "2026-11-29", "mean_calibration_loss": 0.6666666666666666, "global_difficulty": "0.40 -> 0.40"}
+  ],
+  "heldout_policy_updates": false,
+  "final_evaluation_status": "complete_three_date_evaluation",
+  "heldout_evaluation": {
+    "dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
+    "policy_updates": false,
+    "artifacts": "runs/official-evaluation-2027-01-02"
+  }
+}

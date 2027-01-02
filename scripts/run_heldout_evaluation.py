@@ -290,7 +290,13 @@ def _copy_submissions(output: Path, destination: Path, label: str) -> None:
         )
         if not source.is_file():
             raise SystemExit(f"expected {label} submission is missing: {source}")
-        shutil.copyfile(source, destination / f"{label}-{index}.json")
+        payload = json.loads(source.read_text(encoding="utf-8"))
+        if label == "learned":
+            payload["puzzle_id"] = f"final-{index}"
+        destination_name = f"final-{index}.json" if label == "learned" else f"baseline-{index}.json"
+        (destination / destination_name).write_text(
+            json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+        )
 
 
 def _sha256(path: Path) -> str:
