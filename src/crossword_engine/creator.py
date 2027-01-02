@@ -298,9 +298,13 @@ class Creator:
         accepted: list[CreatorCandidate] = []
         rejected: Counter[str] = Counter()
         seen_answers: set[str] = set()
+        topics_to_read = {article.topic for article in articles}
+        topics_read: set[str] = set()
         for start in range(0, len(articles), self.config.extraction_batch_size):
             batch = articles[start : start + self.config.extraction_batch_size]
-            prompt = _candidate_prompt(batch, self.config.max_candidates - len(accepted))
+            topics_read.update(article.topic for article in batch)
+            remaining = max(1, self.config.max_candidates - len(accepted))
+            prompt = _candidate_prompt(batch, remaining)
             response = self._generate(prompt, CandidateBatchResponse, operation="extraction")
             self._usage.extracted_candidates += len(response.data.candidates)
             by_id = {article.article_id: article for article in batch}
@@ -310,9 +314,11 @@ class Creator:
                 except CreatorError as error:
                     rejected[error.reason] += 1
                     continue
+                if len(accepted) >= self.config.max_candidates:
+                    continue
                 seen_answers.add(candidate.candidate.answer)
                 accepted.append(candidate)
-                if len(accepted) >= self.config.max_candidates:
+                if len(accepted) >= self.config.max_candidates and topics_to_read <= topics_read:
                     return accepted, rejected
         return accepted, rejected
 

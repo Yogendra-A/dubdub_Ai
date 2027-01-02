@@ -17,6 +17,10 @@ from .news import DailyNewsCorpus, NewsArticle, content_digest
 
 NEWSONAIR_ROOT = "https://newsonair.gov.in/"
 NEWSONAIR_PUBLISHER = "News On AIR"
+_VOID_TAGS = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+    "param", "source", "track", "wbr",
+}
 
 
 class NewsOnAirFetchError(RuntimeError):
@@ -44,6 +48,8 @@ class _ArchiveParser(HTMLParser):
         self.capture_title = False
 
     def handle_starttag(self, tag: str, attrs) -> None:
+        if tag in _VOID_TAGS:
+            return
         self.depth += 1
         attributes = dict(attrs)
         element_id = attributes.get("id", "")
@@ -62,6 +68,8 @@ class _ArchiveParser(HTMLParser):
             self.current.published_at = _parse_datetime(attributes["datetime"])
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in _VOID_TAGS:
+            return
         if self.current is not None and tag in {"h2", "h3", "h4"}:
             self.capture_title = False
         if self.current is not None and self.root_depth == self.depth:
@@ -97,6 +105,8 @@ class _DetailParser(HTMLParser):
         self.date_parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs) -> None:
+        if tag in _VOID_TAGS:
+            return
         self.depth += 1
         attributes = dict(attrs)
         if tag == "h1":
@@ -121,6 +131,8 @@ class _DetailParser(HTMLParser):
             self.body_depth = self.depth
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in _VOID_TAGS:
+            return
         if tag == "h1":
             self._capture_title = False
         if tag == "time":

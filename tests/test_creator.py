@@ -106,8 +106,9 @@ def make_creator(fake: FakeLLM, **kwargs) -> Creator:
     kwargs.setdefault("clue_cache_path", Path(tempfile.mkdtemp()) / "clue_cache.json")
     adaptive_policy = kwargs.pop("adaptive_policy", None)
     candidate_scorer = kwargs.pop("candidate_scorer", None)
+    extraction_batch_size = kwargs.pop("extraction_batch_size", 8)
     config = CreatorConfig(
-        extraction_batch_size=8,
+        extraction_batch_size=extraction_batch_size,
         solver_config=SolverConfig(max_nodes=100_000, max_seconds=5),
         **kwargs,
     )
@@ -491,3 +492,49 @@ def test_pool_percentile_difficulty_selects_different_words() -> None:
     assert {item.candidate.answer for item in easy_selected} != {
         item.candidate.answer for item in hard_selected
     }
+
+
+def test_extraction_reads_later_topics_before_shared_candidate_cap():
+    base_corpus = make_corpus(ANSWERS * 2).model_copy(
+        update={
+            "articles": tuple(
+                article.model_copy(
+                    update={
+                        "topic": "sports" if index < 8 else "entertainment",
+                        **(
+                            {"title": "LATER headline", "body": "LATER later evidence"}
+                            if index == 8
+                            else {}
+                        ),
+                    }
+                )
+                for index, article in enumerate(make_corpus(ANSWERS * 2).articles)
+            )
+        }
+    )
+    corpus = base_corpus
+    first_batch = CandidateBatchResponse(
+        [
+            ExtractedCandidate(
+                article_id=f"article-{index}",
+                answer=answer,
+                evidence_quote=corpus.articles[index].title,
+            )
+            for index, answer in enumerate(ANSWERS)
+        ]
+    )
+    later_batch = CandidateBatchResponse(
+        [
+            ExtractedCandidate(
+                article_id="article-8", answer="LATER", evidence_quote=corpus.articles[8].title
+            )
+        ]
+    )
+    fake = FakeLLM([first_batch, later_batch])
+    creator = make_creator(fake, max_candidates=8, extraction_batch_size=8)
+
+    extracted, _ = creator.extract_candidates(corpus)
+
+    assert len(extracted) == 8
+    assert fake.calls == 2
+    assert "article-8" in fake.prompts[1]

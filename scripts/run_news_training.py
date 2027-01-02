@@ -5,13 +5,17 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 from crossword_engine.creator import Creator, CreatorConfig
-from crossword_engine.news_cache import load_corpus_json, save_corpus_json
-from crossword_engine.news_ingestion import SourceIngestion, write_url_manifest
+from crossword_engine.news_ingestion import (
+    SourceIngestion,
+    fetch_or_load_corpora,
+    write_url_manifest,
+)
 from crossword_engine.player import FixedPersonaPlayer, PlayerConfig
 from crossword_engine.training import DatasetManifest, ExperimentConfig, TrainingRunner
 
@@ -28,22 +32,20 @@ def main() -> int:
         "--url-manifest", type=Path, default=Path("config/news_url_manifest.json")
     )
     parser.add_argument("--corpus-cache", type=Path, default=Path("data/cache/news"))
+    parser.add_argument("final_dates", nargs=3, type=date.fromisoformat, metavar="FINAL_DATE")
     args = parser.parse_args()
 
     load_dotenv()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     dataset = DatasetManifest.load(args.dataset_manifest)
     importer = SourceIngestion()
-    corpora = {}
-    for news_date in dataset.training_dates:
-        corpus = importer.fetch_corpus(news_date)
-        corpora[news_date] = corpus
-        save_corpus_json(corpus, args.corpus_cache / f"{news_date.isoformat()}.json")
+    all_dates = tuple(dataset.training_dates) + tuple(args.final_dates)
+    corpora = fetch_or_load_corpora(importer, all_dates, args.corpus_cache)
     write_url_manifest(args.url_manifest, corpora)
 
     experiment = ExperimentConfig(
         tuple(dataset.training_dates),
-        tuple(dataset.heldout_dates),
+        tuple(args.final_dates),
         args.output,
         dataset.development_date,
     )
@@ -51,18 +53,20 @@ def main() -> int:
     player_config = PlayerConfig.from_env()
     runner = TrainingRunner(
         experiment,
-        corpus_loader=lambda news_date: load_corpus_json(
-            args.corpus_cache / f"{news_date.isoformat()}.json"
-        ),
+        corpus_loader=corpora.__getitem__,
         creator_factory=lambda policy: Creator(config=creator_config, adaptive_policy=policy),
         player_factory=lambda: FixedPersonaPlayer(player_config),
     )
     policy = runner.train()
+    summaries = runner.evaluate()
     print(
         json.dumps(
             {
                 "completed_rounds": policy.round_number,
                 "url_manifest": str(args.url_manifest),
+                "evaluation": {
+                    label: summary.model_dump(mode="json") for label, summary in summaries.items()
+                },
             }
         )
     )

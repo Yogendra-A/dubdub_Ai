@@ -77,6 +77,10 @@ def test_majority_rule_changes_global_difficulty_once():
 
 
 def test_majority_rule_changes_difficulty_when_pool_percentile_moves():
+    class CandidateAccessPolicy(AdaptivePolicy):
+        def accessibility_score(self, features):
+            return {"easy": 0.8, "hard": 0.2}[features.candidate_id]
+
     personas = ("sports_fan", "entertainment_fan", "current_affairs_fan")
     observations = [
         FeatureObservation(
@@ -100,7 +104,43 @@ def test_majority_rule_changes_difficulty_when_pool_percentile_moves():
         observations=observations,
     )
 
-    updated, log = AdaptiveLearner().update(AdaptivePolicy.initial(), feedback_with_pool)
+    policy = CandidateAccessPolicy.model_validate(AdaptivePolicy.initial().model_dump())
+    updated, log = AdaptiveLearner().update(policy, feedback_with_pool)
+
+    assert updated.global_difficulty == pytest.approx(0.45)
+    assert any(change.parameter == "global_difficulty" for change in log.parameters_changed)
+
+
+def test_difficulty_uses_policy_accessibility_when_all_words_have_same_outcome():
+    class TopicAccessPolicy(AdaptivePolicy):
+        def accessibility_score(self, features):
+            return {"sports": 0.2, "entertainment": 0.8}[features.topic]
+
+    policy = TopicAccessPolicy.model_validate(AdaptivePolicy.initial().model_dump())
+    personas = ("sports_fan", "entertainment_fan", "current_affairs_fan")
+    observations = [
+        FeatureObservation(
+            candidate_id=candidate_id,
+            persona=persona,
+            topic=topic,
+            headline_visibility=True,
+            answer_length=5,
+            clue_directness="moderate",
+            attempted=True,
+            solved=True,
+        )
+        for persona in personas
+        for candidate_id, topic in (("easy", "sports"), ("hard", "entertainment"))
+    ]
+    feedback_with_same_outcomes = RoundFeedback(
+        round_id="same-outcomes",
+        news_date=date(2026, 12, 1),
+        persona_solved={persona: 4 for persona in personas},
+        gave_up={persona: 1 for persona in personas},
+        observations=observations,
+    )
+
+    updated, log = AdaptiveLearner().update(policy, feedback_with_same_outcomes)
 
     assert updated.global_difficulty == pytest.approx(0.45)
     assert any(change.parameter == "global_difficulty" for change in log.parameters_changed)

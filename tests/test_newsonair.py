@@ -55,3 +55,31 @@ def test_newsonair_importer_rejects_date_mismatch() -> None:
             expected_date=date(2026, 12, 29),
             topic="sports",
         )
+
+
+def test_newsonair_void_tags_do_not_break_archive_or_article_depth() -> None:
+    archive = """
+    <div id="post-1"><img src="x"><br><meta charset="utf-8">
+      <h2><a href="/void-sports/">Void Sports</a></h2>
+      <time datetime="2026-12-29T09:00:00+00:00"></time><hr><input>
+    </div>
+    """
+    detail = """
+    <article><meta charset="utf-8"><h1>Void Sports</h1>
+      <time datetime="2026-12-29T09:00:00+00:00"></time><link rel="stylesheet">
+      <div class="entry-content"><p>Full article text survives<br>void tags.</p></div>
+    </article>
+    """
+    importer = NewsonairImporter(
+        fetch_html={
+            "https://newsonair.gov.in/category/sports/": archive,
+            "https://newsonair.gov.in/category/sports/page/2/": "",
+            "https://newsonair.gov.in/void-sports/": detail,
+        }.__getitem__
+    )
+
+    corpus = importer.fetch_corpus(date(2026, 12, 29), topics=("sports",))
+
+    assert len(corpus.articles) == 1
+    assert corpus.articles[0].title == "Void Sports"
+    assert "Full article text survives" in corpus.articles[0].body

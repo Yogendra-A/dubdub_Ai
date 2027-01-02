@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import tempfile
-from collections import defaultdict
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
@@ -253,7 +252,7 @@ class AdaptiveLearner:
         low = sum(value < 5 for value in report.solved.values())
         high = sum(value > 6 for value in report.solved.values())
         direction = -1 if low >= 2 else 1 if high >= 2 else 0
-        pool_access_scores = _feedback_access_scores(feedback)
+        pool_access_scores = _policy_access_scores(policy, feedback)
         if direction:
             previous = updated.global_difficulty
             proposed = round(
@@ -339,13 +338,11 @@ class AdaptiveLearner:
         return updated, log
 
 
-def _feedback_access_scores(feedback: RoundFeedback) -> list[float]:
-    by_candidate: dict[str, list[float]] = defaultdict(list)
+def _policy_access_scores(policy: AdaptivePolicy, feedback: RoundFeedback) -> list[float]:
+    by_candidate: dict[str, FeatureObservation] = {}
     for observation in feedback.observations:
-        by_candidate[observation.candidate_id].append(
-            float(observation.attempted and observation.solved)
-        )
-    return [sum(values) / len(values) for values in by_candidate.values() if values]
+        by_candidate.setdefault(observation.candidate_id, observation)
+    return [policy.accessibility_score(observation) for observation in by_candidate.values()]
 
 
 def _percentile(values: Sequence[float], percentile: float) -> float:
