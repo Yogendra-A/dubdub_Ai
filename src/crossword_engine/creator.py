@@ -6,14 +6,14 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from .config import LLMConfig
-from .crossword import SolverConfig, build_crossword
+from .crossword import CrosswordSearchError, SolverConfig, build_crossword
 from .llm import LLMClient, LLMResult
 from .models import CandidateAnswer, PrivatePuzzle, PublicPuzzle, SourceMetadata, Topic
 from .news import DailyNewsCorpus, NewsArticle
@@ -133,6 +133,7 @@ class CreatorDiagnostics(BaseModel):
     clue_retries: int = Field(ge=0)
     solver_nodes: int = Field(ge=0)
     solver_backtracks: int = Field(ge=0)
+    solver_recovery: list[dict[str, int | float | str | bool]] = Field(default_factory=list)
     tokens: TokenReport
     operation_tokens: dict[str, TokenReport]
 
@@ -215,6 +216,7 @@ class Creator:
         self.candidate_scorer = candidate_scorer or default_candidate_score
         self.adaptive_policy = adaptive_policy
         self._usage = _UsageAccumulator()
+        self._solver_recovery: list[dict[str, int | float | str | bool]] = []
 
     def create(
         self, corpus: DailyNewsCorpus, *, puzzle_id: str = "creator-puzzle"
@@ -242,6 +244,7 @@ class Creator:
     ) -> CreatorResult:
         """Create from a previously validated pool without repeating extraction."""
         candidates = list(candidates)
+        self._solver_recovery = []
         if len(candidates) < 8:
             raise CreatorError(
                 "insufficient_candidates",
@@ -262,6 +265,7 @@ class Creator:
             clue_retries=self._usage.clue_retries,
             solver_nodes=self._usage.solver_nodes,
             solver_backtracks=self._usage.solver_backtracks,
+            solver_recovery=list(self._solver_recovery),
             tokens=self._usage.report(),
             operation_tokens=self._usage.operation_report(),
         )
@@ -334,21 +338,70 @@ class Creator:
         self, candidates: list[CreatorCandidate], news_date: date, puzzle_id: str
     ) -> tuple[list[CreatorCandidate], PrivatePuzzle]:
         by_id = {item.candidate_id: item for item in candidates}
-        result = build_crossword(
-            [item.candidate.model_copy(update={"clue": "Pending clue"}) for item in candidates],
-            puzzle_id=puzzle_id,
-            news_date=news_date,
-            config=self.config.solver_config,
-            candidate_score=lambda candidate: (
+
+        def score(candidate: CandidateAnswer) -> float:
+            return (
                 self.candidate_scorer(by_id[candidate.candidate_id])
-                + 0.01 * _quality_adjustment(by_id[candidate.candidate_id], candidates)
+                + 0.01 * (_quality_adjustment(by_id[candidate.candidate_id], candidates))
                 + (
                     self.adaptive_policy.score_candidate(by_id[candidate.candidate_id].features)
                     if self.adaptive_policy is not None
                     else 0.0
                 )
-            ),
-        )
+            )
+
+        prepared = [
+            item.candidate.model_copy(update={"clue": "Pending clue"}) for item in candidates
+        ]
+        last_error: CrosswordSearchError | None = None
+        for multiplier in (1, 2, 5, 10):
+            config = replace(
+                self.config.solver_config,
+                max_nodes=self.config.solver_config.max_nodes * multiplier,
+                max_seconds=(
+                    min(self.config.solver_config.max_seconds * multiplier, 60.0)
+                    if self.config.solver_config.max_seconds is not None
+                    else None
+                ),
+            )
+            try:
+                result = build_crossword(
+                    prepared,
+                    puzzle_id=puzzle_id,
+                    news_date=news_date,
+                    config=config,
+                    candidate_score=score,
+                )
+            except CrosswordSearchError as error:
+                last_error = error
+                self._solver_recovery.append(
+                    {
+                        "multiplier": multiplier,
+                        "status": "failed",
+                        "reason": error.reason,
+                        "nodes": error.stats.nodes_explored,
+                        "backtracks": error.stats.backtracks,
+                        "elapsed_seconds": error.stats.elapsed_seconds,
+                    }
+                )
+                if error.reason != "budget_exhausted":
+                    raise
+                continue
+            self._solver_recovery.append(
+                {
+                    "multiplier": multiplier,
+                    "status": "success",
+                    "reason": "valid_layout",
+                    "nodes": result.stats.nodes_explored,
+                    "backtracks": result.stats.backtracks,
+                    "elapsed_seconds": result.stats.elapsed_seconds,
+                }
+            )
+            break
+        else:
+            if last_error is not None:
+                raise last_error
+            raise CreatorError("solver_failed", "solver recovery produced no result")
         self._usage.solver_nodes = result.stats.nodes_explored
         self._usage.solver_backtracks = result.stats.backtracks
         selected_ids = {placement.candidate_id for placement in result.placements}

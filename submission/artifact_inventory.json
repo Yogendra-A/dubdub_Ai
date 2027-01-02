@@ -1,5 +1,5 @@
 {
-  "status": "corrected_experiment_partial_not_submission_ready",
+  "status": "corrected_experiment_complete_not_unseen_evaluation",
   "official_config": "config/experiment_config.v1.json",
   "dataset_manifest": "config/dataset_manifest.json",
   "training_run": "runs/official-training-2027-01-02-v2",
@@ -11,20 +11,24 @@
     "runs/official-training-2027-01-02-v2/policies/learned_frozen.json"
   ],
   "available_heldout_dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
-  "corrected_completed_heldout_dates": ["2026-12-31", "2027-01-01"],
-  "corrected_missing_heldout_dates": ["2027-01-02"],
+  "corrected_completed_heldout_dates": ["2026-12-31", "2027-01-01", "2027-01-02"],
+  "corrected_missing_heldout_dates": [],
+  "corrected_final_submission_jsons": [
+    "final_submissions/final-1.json",
+    "final_submissions/final-2.json",
+    "final_submissions/final-3.json"
+  ],
   "historical_v1_submission_jsons": [
     "evaluation_artifacts/original_v1/final-1-original.json",
     "evaluation_artifacts/original_v1/final-2-original.json",
     "evaluation_artifacts/original_v1/final-3-original.json"
   ],
-  "corrected_final_submission_jsons": [],
-  "baseline_submission_jsons": ["evaluation_artifacts/baseline_submissions/baseline-1.json", "evaluation_artifacts/baseline_submissions/baseline-2.json", "evaluation_artifacts/baseline_submissions/baseline-3.json"],
+  "baseline_submission_jsons": ["evaluation_artifacts/corrected_baseline_submissions/baseline-1.json", "evaluation_artifacts/corrected_baseline_submissions/baseline-2.json", "evaluation_artifacts/corrected_baseline_submissions/baseline-3.json"],
   "official_starter_files_unchanged": true,
   "learning_updates_during_heldout": false,
   "notes": [
     "The original V1 results remain preserved and are not corrected results.",
-    "The corrected run is incomplete because corrected January 2 generation exhausted the unchanged bounded solver budget.",
-    "Do not submit the historical V1 exports as corrected final results."
+    "The corrected run uses previously observed evaluation dates after a data-quality correction; it is not an independent unseen evaluation.",
+    "The historical V1 artifacts remain separate under evaluation_artifacts/original_v1."
   ]
 }

@@ -162,9 +162,18 @@ python scripts/run_official_training.py `
   --config config/experiment_config.v1.json `
   --output runs/corrected-training-2027-01-02 `
   --corpus-dir runs/submission-compliance/corrected_corpora
+python scripts/run_heldout_evaluation.py `
+  --config config/experiment_config.v1.json `
+  --training-run runs/corrected-training-2027-01-02 `
+  --output runs/corrected-evaluation-2027-01-02 `
+  --corpus-dir runs/submission-compliance/corrected_corpora `
+  --learned-output final_submissions `
+  --baseline-output evaluation_artifacts/corrected_baseline_submissions
 ```
 
-The corrected evaluation is separately checkpointed under `runs/corrected-evaluation-2027-01-02`. It completed 31 December and 1 January, but 2 January hit the existing bounded crossword-search budget; it is not represented as a completed corrected result. The original V1 final results must not be described as results from corrected topic access.
+The corrected evaluation is separately checkpointed under `runs/corrected-evaluation-2027-01-02`. It completed all three previously observed dates using the corrected frozen policies and unchanged player. The corrected baseline mean loss was `2.8889`; the corrected learned mean loss was `1.5556` (46.15% lower on these previously observed dates). Target achievement was 2/9 for baseline and 5/9 for learned. This is a documented data-quality rerun, not a new unseen evaluation. The original V1 results remain separately available for comparison.
+
+For corrected crossword construction, the solver now escalates deterministically through `1x`, `2x`, `5x`, and `10x` node budgets only after budget exhaustion, preserving candidate scores and placement ordering. January 2 succeeded at `1x` once the valid remapped original candidate pool was restored; no answers were manually selected.
 
 ## Crossword solver demonstration
 

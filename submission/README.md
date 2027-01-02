@@ -1,6 +1,6 @@
 # dubdub AI crossword-engine submission package
 
-This branch preserves the completed official V1 experiment and records a separate topic-classification correction. The corrected evaluation is not final-ready because January 2 generation exhausted the unchanged solver budget.
+This branch preserves the completed official V1 experiment and contains a separately documented topic-classification correction. The corrected run uses the previously observed evaluation dates and must not be presented as a new unseen evaluation.
 
 ## Reproduction
 
@@ -35,4 +35,4 @@ python scripts/run_heldout_evaluation.py `
 
 The runner skips verified checkpoints and creates the learned-creator files under `final_submissions/` only after all three dates are complete. Baseline files are kept separately under `evaluation_artifacts/baseline_submissions/`. The January 2 corpus is a local ignored cache and is not committed.
 
-The historical V1 exports remain in `final_submissions/` for comparison only; corrected final exports must not be sent until the corrected three-date evaluation completes. Historical baseline artifacts are in `evaluation_artifacts/baseline_submissions/`, and the original improvement log is in `evaluation_artifacts/original_v1/`.
+The corrected learned exports are `final_submissions/final-1.json`, `final-2.json` and `final-3.json`. Corrected baseline artifacts are in `evaluation_artifacts/corrected_baseline_submissions/`; historical V1 artifacts and the original improvement log are in `evaluation_artifacts/original_v1/`.

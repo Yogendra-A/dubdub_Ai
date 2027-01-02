@@ -1,0 +1,212 @@
+{
+  "puzzle_id": "baseline-date-03",
+  "news_date": "2027-01-02",
+  "grid": [
+    "FUND#####",
+    "R###P####",
+    "A#ONLINE#",
+    "U###A####",
+    "DIGITAL##",
+    "####F##F#",
+    "####O##I#",
+    "POWER##J#",
+    "####MODI#"
+  ],
+  "words": [
+    {
+      "id": "1A",
+      "direction": "across",
+      "row": 1,
+      "col": 1,
+      "answer": "FUND",
+      "clue": "A proposed mechanism intended to mobilise resources and support initiatives for a safer digital ecosystem.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Online Safety Fund Proposed to Mobilise Resources for a Safer Digital Ecosystem: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358419",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 1,
+      "answer": "FRAUD",
+      "clue": "Technological safeguards and algorithms are highlighted to help identify unusual online behavior and prevent this.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Technology Can Help Identify Unusual Online Behaviour and Prevent Cyber Fraud: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358418",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 2,
+      "col": 5,
+      "answer": "PLATFORM",
+      "clue": "Communication and information activities increasingly rely on these digital environments.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358420",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "3A",
+      "direction": "across",
+      "row": 3,
+      "col": 3,
+      "answer": "ONLINE",
+      "clue": "Growing integration of services into everyday life has heightened the risk of harms occurring here.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358420",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "DIGITAL",
+      "clue": "This aspect of modern life is practically embedded in day-to-day living, heightening online risks.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "\u201cDigital life is Practically Embedded in our day-to-day living Heightening the risk of Online Harms\u201d: Shri Ashwini Vaishnaw",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358420",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 6,
+      "col": 8,
+      "answer": "FIJI",
+      "clue": "Athletes from this island nation are among participants coming to Kolkata for the 2027 sports event.",
+      "topic": "sports",
+      "source": {
+        "title": "World Girmitiya Games 2027",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358410",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 8,
+      "col": 1,
+      "answer": "POWER",
+      "clue": "Artificial intelligence and semiconductors are described as shaping the future currency of this national domain.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "The New Currency of National Power",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358421",
+        "published_date": "2027-01-02"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 9,
+      "col": 5,
+      "answer": "MODI",
+      "clue": "This leader paid respectful tributes on the birth anniversary of Mannathu Padmanabhan Ji.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Prime Minister remembers Mannathu Padmanabhan Ji on his birth anniversary",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2358392",
+        "published_date": "2027-01-02"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "EMBEDDED"
+        },
+        {
+          "word": "7A",
+          "guess": "LIFE"
+        },
+        {
+          "word": "4A",
+          "guess": "ASHWINI"
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 0
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "EMBEDDED"
+        },
+        {
+          "word": "7A",
+          "guess": "LIFE"
+        },
+        {
+          "word": "4A",
+          "guess": "ASHWINI"
+        },
+        {
+          "word": "3A",
+          "guess": "LIVING"
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 0
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "EVERYDAY"
+        },
+        {
+          "word": "7A",
+          "guess": "MODI"
+        },
+        {
+          "word": "5D",
+          "guess": "NITI"
+        },
+        {
+          "word": "4A",
+          "guess": "ASHWINI"
+        },
+        {
+          "word": "3A",
+          "guess": "ONLINE"
+        },
+        {
+          "word": "1A",
+          "guess": "FUND"
+        },
+        {
+          "word": "1D",
+          "guess": "FRAUD"
+        },
+        {
+          "word": "6A",
+          "guess": "POWER"
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    }
+  ]
+}
