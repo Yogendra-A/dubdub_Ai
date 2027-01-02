@@ -72,6 +72,7 @@ _GENERIC_CANDIDATES = {
     "story",
     "synthetic",
 }
+_VAGUE_ANSWERS = {"YEARS", "FUND", "ONLINE", "RULES"}
 _LOW_INFORMATION_TERMS = {
     "country",
     "event",
@@ -217,6 +218,7 @@ class Creator:
         self.adaptive_policy = adaptive_policy
         self._usage = _UsageAccumulator()
         self._solver_recovery: list[dict[str, int | float | str | bool]] = []
+        self._clue_cache: dict[tuple[str, str, str], str] = {}
 
     def create(
         self, corpus: DailyNewsCorpus, *, puzzle_id: str = "creator-puzzle"
@@ -306,6 +308,7 @@ class Creator:
     def generate_clues(self, selected: Sequence[CreatorCandidate]) -> dict[str, str]:
         pending = list(selected)
         clues: dict[str, str] = {}
+        forbidden_answers = {item.candidate.answer for item in selected}
         for retry in range(self.config.max_clue_retries + 1):
             if not pending:
                 return clues
@@ -314,14 +317,34 @@ class Creator:
                 if self.adaptive_policy is not None
                 else self.config.clue_directness
             )
+            uncached: list[CreatorCandidate] = []
+            for candidate in pending:
+                cache_key = (candidate.candidate.answer, candidate.evidence, directness)
+                cached = self._clue_cache.get(cache_key)
+                if cached is not None and clue_is_grounded(
+                    cached, candidate, forbidden_answers=forbidden_answers
+                ):
+                    clues[candidate.candidate_id] = cached
+                    self._usage.cache_hit("clue")
+                else:
+                    uncached.append(candidate)
+            pending = uncached
+            if not pending:
+                return clues
             prompt = _clue_prompt(pending, directness)
             response = self._generate(prompt, ClueBatchResponse, operation="clue")
             returned = {item.candidate_id: item.clue for item in response.data.clues}
             next_pending: list[CreatorCandidate] = []
             for candidate in pending:
                 clue = returned.get(candidate.candidate_id)
-                if clue is not None and clue_is_grounded(clue, candidate):
-                    clues[candidate.candidate_id] = clue.strip()
+                if clue is not None and clue_is_grounded(
+                    clue, candidate, forbidden_answers=forbidden_answers
+                ):
+                    normalized_clue = clue.strip()
+                    clues[candidate.candidate_id] = normalized_clue
+                    self._clue_cache[
+                        (candidate.candidate.answer, candidate.evidence, directness)
+                    ] = normalized_clue
                 else:
                     next_pending.append(candidate)
             if next_pending and retry < self.config.max_clue_retries:
@@ -337,6 +360,14 @@ class Creator:
     def _select_crossword(
         self, candidates: list[CreatorCandidate], news_date: date, puzzle_id: str
     ) -> tuple[list[CreatorCandidate], PrivatePuzzle]:
+        required_topics = ("sports", "entertainment", "current_affairs")
+        available_topic_counts = Counter(item.features.topic for item in candidates)
+        if any(available_topic_counts[topic] < 2 for topic in required_topics):
+            raise CreatorError(
+                "insufficient_topic_coverage",
+                "candidate pool must contain at least two answers from each required topic; "
+                f"counts={dict(available_topic_counts)}",
+            )
         by_id = {item.candidate_id: item for item in candidates}
 
         def score(candidate: CandidateAnswer) -> float:
@@ -405,7 +436,15 @@ class Creator:
         self._usage.solver_nodes = result.stats.nodes_explored
         self._usage.solver_backtracks = result.stats.backtracks
         selected_ids = {placement.candidate_id for placement in result.placements}
-        return [item for item in candidates if item.candidate_id in selected_ids], result.puzzle
+        selected = [item for item in candidates if item.candidate_id in selected_ids]
+        topic_counts = Counter(item.features.topic for item in selected)
+        if any(topic_counts[topic] < 2 for topic in required_topics):
+            raise CreatorError(
+                "insufficient_topic_coverage",
+                "selected crossword must contain at least two words from each required topic; "
+                f"counts={dict(topic_counts)}",
+            )
+        return selected, result.puzzle
 
     def _generate(self, prompt: str, response_model: type[BaseModel], *, operation: str):
         result = self.llm.generate(prompt, response_model)
@@ -451,9 +490,15 @@ def normalize_answer(value: str) -> str:
     return re.sub(r"[^A-Za-z]", "", value).upper()
 
 
-def clue_is_grounded(clue: str, candidate: CreatorCandidate) -> bool:
+def clue_is_grounded(
+    clue: str,
+    candidate: CreatorCandidate,
+    *,
+    forbidden_answers: set[str] | None = None,
+) -> bool:
     normalized_clue = normalize_answer(clue)
-    if candidate.candidate.answer in normalized_clue:
+    forbidden = forbidden_answers or {candidate.candidate.answer}
+    if any(answer in normalized_clue for answer in forbidden):
         return False
     if any(phrase in clue.casefold() for phrase in _GENERIC_CLUE_PHRASES):
         return False
@@ -475,6 +520,8 @@ def _ground_candidate(
         raise CreatorError("invalid_answer_format", answer or "empty")
     if answer.casefold() in _GENERIC_CANDIDATES:
         raise CreatorError("generic_candidate", answer)
+    if answer in _VAGUE_ANSWERS:
+        raise CreatorError("vague_candidate", answer)
     if answer in seen_answers:
         raise CreatorError("duplicate_candidate", answer)
     article_text = _normalized_text(f"{article.title} {article.body}")
@@ -622,6 +669,15 @@ class _UsageAccumulator:
             api_requests=previous.api_requests + result.request_count,
             retries=previous.retries + result.retry_count,
             cache_hits=previous.cache_hits,
+        )
+
+    def cache_hit(self, operation: str) -> None:
+        self.cache_hits += 1
+        previous = self.operation_tokens.get(
+            operation, TokenReport(api_requests=0, retries=0, cache_hits=0)
+        )
+        self.operation_tokens[operation] = previous.model_copy(
+            update={"cache_hits": previous.cache_hits + 1}
         )
 
     def report(self) -> TokenReport:

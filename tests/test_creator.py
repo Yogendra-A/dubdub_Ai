@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
 
+import pytest
 from pydantic import BaseModel
 
 from crossword_engine.creator import (
@@ -8,6 +9,7 @@ from crossword_engine.creator import (
     ClueItem,
     Creator,
     CreatorConfig,
+    CreatorError,
     ExtractedCandidate,
     clue_is_grounded,
     default_candidate_score,
@@ -200,6 +202,30 @@ def test_generic_reporting_terms_are_rejected() -> None:
     assert rejected["generic_candidate"] == 1
 
 
+def test_vague_answers_are_rejected() -> None:
+    corpus = make_corpus()
+    response = CandidateBatchResponse(
+        [
+            ExtractedCandidate(
+                article_id="article-0", answer="YEARS", evidence_quote=corpus.articles[0].title
+            ),
+            ExtractedCandidate(
+                article_id="article-1", answer="FUND", evidence_quote=corpus.articles[1].title
+            ),
+            ExtractedCandidate(
+                article_id="article-2", answer="ONLINE", evidence_quote=corpus.articles[2].title
+            ),
+            ExtractedCandidate(
+                article_id="article-3", answer="RULES", evidence_quote=corpus.articles[3].title
+            ),
+        ]
+    )
+
+    _, rejected = make_creator(FakeLLM([response])).extract_candidates(corpus)
+
+    assert rejected["vague_candidate"] == 4
+
+
 def test_invalid_clue_is_retried_only_for_the_invalid_entry() -> None:
     corpus = make_corpus()
     extraction = extraction_response(corpus)
@@ -232,6 +258,44 @@ def test_clue_leakage_and_grounding_are_rejected() -> None:
     assert clue_is_grounded("TRAILER headline", extracted[0]) is False
     assert clue_is_grounded("headline report story", extracted[0]) is False
     assert clue_is_grounded("specific event details", extracted[0]) is True
+    assert (
+        clue_is_grounded(
+            "specific event details about WICKET",
+            extracted[0],
+            forbidden_answers={"TRAILER", "WICKET"},
+        )
+        is False
+    )
+
+
+def test_clues_are_cached_by_answer_evidence_and_directness() -> None:
+    corpus = make_corpus()
+    extraction = extraction_response(corpus)
+    identifiers = [f"article-{i}:{answer}" for i, answer in enumerate(ANSWERS)]
+    fake = FakeLLM([extraction, clue_response(identifiers)])
+    creator = make_creator(fake)
+    selected, _ = creator.extract_candidates(corpus)
+
+    first = creator.generate_clues(selected)
+    second = creator.generate_clues(selected)
+
+    assert first == second
+    assert fake.calls == 2
+    assert creator._usage.cache_hits == 8
+    assert creator._usage.operation_report()["clue"].cache_hits == 8
+
+
+def test_creator_rejects_a_selected_pool_without_topic_coverage() -> None:
+    corpus = make_corpus()
+    extracted, _ = make_creator(FakeLLM([extraction_response(corpus)])).extract_candidates(corpus)
+    sports_only = [
+        item.model_copy(update={"features": item.features.model_copy(update={"topic": "sports"})})
+        for item in extracted
+    ]
+
+    creator = make_creator(FakeLLM([]))
+    with pytest.raises(CreatorError, match="insufficient_topic_coverage"):
+        creator._select_crossword(sports_only, corpus.news_date, "unbalanced")
 
 
 def test_feature_score_is_deterministic_and_headline_visible_is_preferred() -> None:
