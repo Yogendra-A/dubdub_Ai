@@ -243,6 +243,18 @@ def test_feature_score_is_deterministic_and_headline_visible_is_preferred() -> N
     assert default_candidate_score(candidates[1]) > default_candidate_score(candidates[0])
 
 
+def test_headline_prior_does_not_swamp_adaptive_score() -> None:
+    corpus = make_corpus()
+    extracted, _ = make_creator(FakeLLM([extraction_response(corpus)])).extract_candidates(corpus)
+    headline = extracted[0].model_copy(
+        update={"features": extracted[0].features.model_copy(update={"headline_visibility": True})}
+    )
+    body = extracted[1].model_copy(
+        update={"features": extracted[1].features.model_copy(update={"headline_visibility": False})}
+    )
+    assert default_candidate_score(headline) - default_candidate_score(body) < 0.2
+
+
 def test_adaptive_policy_changes_creator_clue_configuration() -> None:
     corpus = make_corpus()
     fake = FakeLLM(

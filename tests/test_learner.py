@@ -77,6 +77,30 @@ def test_majority_rule_changes_global_difficulty_once():
     assert unchanged.global_difficulty == policy.global_difficulty
 
 
+def test_difficulty_direction_changes_accessibility_ranking():
+    class Features:
+        topic = "sports"
+        headline_visibility = True
+        answer_length = 5
+        clue_directness = "moderate"
+        access = 0.2**0.5
+
+    easy = AdaptivePolicy.initial().model_copy(update={"global_difficulty": 0.45})
+    hard = AdaptivePolicy.initial().model_copy(update={"global_difficulty": 0.55})
+
+    class AccessPolicy(AdaptivePolicy):
+        def _estimate(self, features, persona, field):
+            return features.access
+
+    easy = AccessPolicy.model_validate(easy.model_dump())
+    hard = AccessPolicy.model_validate(hard.model_dump())
+    harder_candidate = Features()
+    harder_candidate.access = 0.3**0.5
+    assert easy.target_accessibility() > hard.target_accessibility()
+    assert easy.score_candidate(harder_candidate) > easy.score_candidate(Features())
+    assert hard.score_candidate(Features()) > hard.score_candidate(harder_candidate)
+
+
 def test_policy_bounds_and_deterministic_updates():
     policy = AdaptivePolicy.initial()
     low = policy.model_copy(update={"global_difficulty": 0.0})
@@ -84,6 +108,24 @@ def test_policy_bounds_and_deterministic_updates():
     assert updated.global_difficulty == 0.0
     again, _ = AdaptiveLearner().update(low, feedback(solved=(4, 4, 4)))
     assert updated == again
+
+
+def test_low_solve_majority_makes_clues_more_direct():
+    policy = AdaptivePolicy.initial().model_copy(update={"clue_directness": "indirect"})
+    updated, _ = AdaptiveLearner().update(policy, feedback(solved=(4, 4, 4)))
+    assert updated.clue_directness == "moderate"
+
+    direct, _ = AdaptiveLearner().update(updated, feedback(solved=(4, 4, 4), round_id="r2"))
+    assert direct.clue_directness == "direct"
+
+
+def test_high_solve_majority_makes_clues_less_direct():
+    policy = AdaptivePolicy.initial().model_copy(update={"clue_directness": "direct"})
+    updated, _ = AdaptiveLearner().update(policy, feedback(solved=(7, 7, 7)))
+    assert updated.clue_directness == "moderate"
+
+    indirect, _ = AdaptiveLearner().update(updated, feedback(solved=(7, 7, 7), round_id="r2"))
+    assert indirect.clue_directness == "indirect"
 
 
 def test_policy_store_atomic_round_trip_and_frozen_snapshot(tmp_path):

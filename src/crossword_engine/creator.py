@@ -418,10 +418,11 @@ class Creator:
 
 
 def default_candidate_score(candidate: CreatorCandidate) -> float:
-    """Small deterministic baseline score; adaptive learning can replace this hook later."""
+    """Small deterministic prior; adaptive accessibility remains dominant."""
 
     length_bonus = 0.2 if candidate.features.answer_length in {4, 5, 6} else 0.0
-    return float(candidate.features.headline_visibility) + length_bonus
+    headline_bonus = 0.1 if candidate.features.headline_visibility else 0.0
+    return headline_bonus + length_bonus
 
 
 def _quality_adjustment(candidate: CreatorCandidate, pool: Sequence[CreatorCandidate]) -> float:

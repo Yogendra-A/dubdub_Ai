@@ -25,6 +25,7 @@ FEATURE_KINDS: tuple[FeatureKind, ...] = (
     "clue_directness",
 )
 PERSONAS: tuple[Persona, ...] = ("sports_fan", "entertainment_fan", "current_affairs_fan")
+_DIRECTNESS_ORDER = ("indirect", "moderate", "direct")
 
 
 class FeatureObservation(BaseModel):
@@ -96,15 +97,32 @@ class AdaptivePolicy(BaseModel):
         return FrozenPolicy.model_validate(self.model_dump())
 
     def score_candidate(self, features) -> float:
-        """Score accessibility across personas, with a modest difficulty target penalty."""
+        """Prefer candidates near the player-accessibility target.
+
+        ``global_difficulty`` is a difficulty preference, not an access rate:
+        lower values mean an easier next puzzle.  The target is deliberately
+        in the observed access range so changing difficulty can change the
+        ranking instead of merely changing every candidate's absolute score.
+        """
         estimates = []
         for persona in PERSONAS:
             p_attempt = self._estimate(features, persona, "attempt_rate")
             p_correct = self._estimate(features, persona, "solve_rate")
             estimates.append(p_attempt * p_correct)
         mean_access = sum(estimates) / len(estimates)
-        target_access = 0.5 + (self.global_difficulty - 0.5) * 0.4
+        target_access = self.target_accessibility()
         return 1.0 - abs(mean_access - target_access) + 0.05 * min(estimates)
+
+    def target_accessibility(self) -> float:
+        """Return the desired solve probability for the shared puzzle.
+
+        The initial target (0.25) matches the access rates seen in the
+        training traces.  A 0.05 difficulty step moves it by 0.025: easier
+        policies seek more accessible words and harder policies seek less
+        accessible words.  Bounds keep the policy conservative.
+        """
+        target = 0.25 + (0.5 - self.global_difficulty) * 0.5
+        return max(0.15, min(0.35, target))
 
     def _estimate(self, features, persona: Persona, field: str) -> float:
         values = []
@@ -258,26 +276,30 @@ class AdaptiveLearner:
                     attempted_count=old.attempted_count + int(observation.attempted),
                     solved_count=old.solved_count + int(observation.solved),
                 )
-        if direction == -1 and updated.clue_directness == "direct":
-            updated.clue_directness = "moderate"
-            changes.append(
-                ParameterChange(
-                    parameter="clue_directness",
-                    previous="direct",
-                    updated="moderate",
-                    explanation="reduce clue directness after a low-solve majority",
+        if direction == -1:
+            previous_directness = updated.clue_directness
+            updated.clue_directness = _move_directness(previous_directness, step=1)
+            if updated.clue_directness != previous_directness:
+                changes.append(
+                    ParameterChange(
+                        parameter="clue_directness",
+                        previous=previous_directness,
+                        updated=updated.clue_directness,
+                        explanation="make clues more direct after a low-solve majority",
+                    )
                 )
-            )
-        elif direction == 1 and updated.clue_directness == "indirect":
-            updated.clue_directness = "moderate"
-            changes.append(
-                ParameterChange(
-                    parameter="clue_directness",
-                    previous="indirect",
-                    updated="moderate",
-                    explanation="increase clue directness after a high-solve majority",
+        elif direction == 1:
+            previous_directness = updated.clue_directness
+            updated.clue_directness = _move_directness(previous_directness, step=-1)
+            if updated.clue_directness != previous_directness:
+                changes.append(
+                    ParameterChange(
+                        parameter="clue_directness",
+                        previous=previous_directness,
+                        updated=updated.clue_directness,
+                        explanation="make clues less direct after a high-solve majority",
+                    )
                 )
-            )
         log = ImprovementLog(
             round_id=feedback.round_id,
             news_date=feedback.news_date,
@@ -289,6 +311,11 @@ class AdaptiveLearner:
             policy_after=updated,
         )
         return updated, log
+
+
+def _move_directness(value: str, *, step: int) -> str:
+    index = _DIRECTNESS_ORDER.index(value)
+    return _DIRECTNESS_ORDER[max(0, min(len(_DIRECTNESS_ORDER) - 1, index + step))]
 
 
 def feedback_from_player_results(
